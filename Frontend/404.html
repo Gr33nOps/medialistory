@@ -22,14 +22,21 @@
     <a class="skip-link" href="#main-content">Skip to content</a>
     <div id="main-content" tabindex="-1" class="container">
         <nav class="navbar" id="appNav" data-brand="MediaListory"></nav>
-        <div style="padding:80px 20px;text-align:center;">
-            <h1 style="margin-bottom:12px;">404 - Page not found</h1>
-            <p style="color:var(--text-secondary);margin-bottom:28px;">That URL doesn’t exist on MediaListory.</p>
-            <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-                <a class="btn btn-primary" href="/">Home</a>
-                <a class="btn btn-secondary" href="auth.html">Sign in</a>
+        <section class="lost-page" aria-labelledby="lostTitle">
+            <div class="lost-reels" aria-hidden="true">
+                <span class="lost-dot" style="--d: var(--cat-movie-light)"></span>
+                <span class="lost-dot" style="--d: var(--cat-series-light)"></span>
+                <span class="lost-dot" style="--d: var(--cat-anime-light)"></span>
+                <span class="lost-dot" style="--d: var(--cat-game-light)"></span>
             </div>
-        </div>
+            <p class="eyebrow">Error 404</p>
+            <h1 id="lostTitle">This page wandered off the map</h1>
+            <p class="lost-sub">The link may be old, or the address has a typo. Everything you track is still right where you left it.</p>
+            <div class="lost-actions">
+                <a class="btn btn-primary" href="/">Go home</a>
+                <a class="btn btn-secondary" href="movies.html">Browse titles</a>
+            </div>
+        </section>
     </div>
     <script src="common.js"></script>
     <script src="experience.js"></script>

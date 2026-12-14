@@ -165,17 +165,25 @@
 
         <div class="profile-section" id="upProfileSection">
             <div class="pf-banner" id="upBanner" aria-hidden="true"></div>
-            <div class="profile-header">
-                <h2 id="profileTitle">User Profile</h2>
-            </div>
-
-            <div class="profile-content">
-                <div class="profile-avatar-section">
+            <div class="profile-content up-content">
+                <div class="up-identity">
                     <div class="profile-avatar">
                         <img id="userAvatar" src="" alt="Profile Avatar"
                              onerror="this.src='https://ui-avatars.com/api/?name=User&size=200&background=3b82f6&color=fff&bold=true'">
                     </div>
-                    <div style="display:flex; flex-direction:column; gap:16px;">
+                    <div class="up-identity-text">
+                        <p class="eyebrow">Member profile</p>
+                        <h2 id="profileTitle">User Profile</h2>
+                        <p class="up-handle" id="upHandle"></p>
+                    </div>
+                    <div class="up-identity-actions">
+                        <button id="followActionBtn" class="btn btn-primary btn-sm">Follow</button>
+                        <button id="shareProfileBtn" class="btn btn-secondary btn-sm">Share profile</button>
+                        <span id="shareFeedback" class="up-share-feedback" style="display:none;" role="status">Copied!</span>
+                    </div>
+                </div>
+                <div class="up-summary">
+                        <p id="upBio" class="pf-bio" hidden></p>
                         <div class="profile-stats">
                             <div class="stat-item">
                                 <span class="stat-value" id="userLevel">1</span>
@@ -190,15 +198,8 @@
                                 <span class="stat-label">Following</span>
                             </div>
                         </div>
-                        <p id="upBio" class="pf-bio" hidden></p>
                         <div id="upMediaBreakdown" class="cat-breakdown"></div>
                         <div id="upSimilar" class="pf-similar" hidden></div>
-                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                            <button id="followActionBtn" class="btn btn-primary btn-sm">Follow</button>
-                            <button id="shareProfileBtn" class="btn btn-secondary btn-sm">Share profile</button>
-                            <span id="shareFeedback" style="display:none; color:var(--cat-series-light); font-size:0.85rem; font-weight:600;">Copied!</span>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="profile-details">

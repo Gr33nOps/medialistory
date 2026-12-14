@@ -111,4 +111,111 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  // ── Motion: scroll reveal + image fade-in ──────────────────────────────
+  // Content is rendered by each page's own script, often after a fetch, so a
+  // MutationObserver picks up new cards and images wherever they appear. Only
+  // classes are added here; experience.css owns the actual animation, and the
+  // reduced-motion media query turns it all off.
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion || !('IntersectionObserver' in window) || !('MutationObserver' in window)) return;
+  document.documentElement.classList.add('motion-ok');
+
+  var REVEAL = [
+    '.game-card', '.dash-card', '.dash-upnext-card', '.coll-item', '.friend-item', '.activity-item',
+    '.cl-acc-row', '.stats-dashboard',
+    '.detail-cast-card', '.detail-similar-card', '.detail-series-item', '.person-credit', '.pf-person',
+    '.pf-current-item', '.feature-card', '.trust-item', '.faq details', '.add-to-list', '.dash-social-panel',
+    '.connection-person', '.empty-state', '.private-notice'
+  ].join(',');
+  var FADE_IMG = [
+    '.game-image', '.dash-card-poster img', '.dash-upnext-poster img', '.coll-item-img', '.detail-cast-card img',
+    '.detail-similar-card img', '.detail-series-item img', '.title-hero-poster', '.person-portrait', '.person-shot img',
+    '.pf-banner img', '.collection-cover img', '.activity-thumb', '.pc-thumb', '.pf-current-item img', '.pf-top-item img'
+  ].join(',');
+  var MAX_STAGGER = 10, STEP = 55;
+
+  // Stagger is counted per batch that becomes visible together, so a fresh
+  // grid cascades in while a lone card scrolled into view arrives at once.
+  var batch = 0, batchTimer = 0;
+  function nextDelay() {
+    var d = Math.min(batch, MAX_STAGGER) * STEP;
+    batch++;
+    clearTimeout(batchTimer);
+    batchTimer = setTimeout(function () { batch = 0; }, 90);
+    return d;
+  }
+  function finishReveal(el) {
+    el.classList.remove('reveal-wait', 'reveal-in');
+    el.style.removeProperty('--reveal-delay');
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      var el = entry.target;
+      io.unobserve(el);
+      el.style.setProperty('--reveal-delay', nextDelay() + 'ms');
+      el.classList.add('reveal-in');
+      el.classList.remove('reveal-wait');
+      el.addEventListener('animationend', function done(e) {
+        if (e.target !== el) return;
+        el.removeEventListener('animationend', done);
+        finishReveal(el);
+      });
+      // Failsafe in case animationend never fires (tab hidden, element removed).
+      setTimeout(function () { finishReveal(el); }, 1800);
+    });
+  }, { rootMargin: '0px', threshold: 0.01 });
+
+  function prepReveal(el) {
+    if (el.dataset.revealed) return;
+    el.dataset.revealed = '1';
+    // Skip anything inside a hidden or collapsed container; it would otherwise
+    // wait for an intersection that only happens after the user opens it.
+    if (!el.getClientRects().length) return;
+    el.classList.add('reveal-wait');
+    io.observe(el);
+  }
+  function showImg(img) {
+    img.classList.remove('img-wait');
+    img.classList.add('img-in');
+    img.addEventListener('animationend', function () { img.classList.remove('img-in'); }, { once: true });
+  }
+  function prepImg(img) {
+    if (img.tagName !== 'IMG' || img.dataset.fade) return;
+    img.dataset.fade = '1';
+    if (img.complete && img.naturalWidth) return; // cached: show immediately
+    img.classList.add('img-wait');
+    var settle = function () { showImg(img); };
+    img.addEventListener('load', settle, { once: true });
+    img.addEventListener('error', function () {
+      // An onerror handler may swap in a fallback; wait for that load instead.
+      setTimeout(function () { if (img.classList.contains('img-wait') && (!img.complete || !img.naturalWidth)) showImg(img); }, 400);
+    }, { once: true });
+  }
+  function scan(root) {
+    if (!root || root.nodeType !== 1) return;
+    if (root.matches(REVEAL)) prepReveal(root);
+    if (root.matches(FADE_IMG)) prepImg(root);
+    root.querySelectorAll(REVEAL).forEach(prepReveal);
+    root.querySelectorAll(FADE_IMG).forEach(prepImg);
+  }
+  var pending = [], scheduled = false;
+  function flush() {
+    scheduled = false;
+    var nodes = pending; pending = [];
+    nodes.forEach(scan);
+  }
+  new MutationObserver(function (records) {
+    records.forEach(function (r) {
+      r.addedNodes.forEach(function (n) { if (n.nodeType === 1) pending.push(n); });
+      // A hidden section being shown (el.hidden = false) should reveal too.
+      if (r.type === 'attributes' && r.target.nodeType === 1 && !r.target.hidden) pending.push(r.target);
+    });
+    if (!scheduled && pending.length) { scheduled = true; requestAnimationFrame(flush); }
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+
+  function boot() { scan(document.body); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

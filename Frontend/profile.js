@@ -420,7 +420,9 @@ function displayStats(games, followers, following) {
 }
 
 function formatDate(dateString) {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    var d = dateString ? new Date(dateString) : null;
+    if (!d || isNaN(d.getTime())) return 'Not available';
+    return d.toLocaleDateString('en-US', {
         year: 'numeric', month: 'long', day: 'numeric'
     });
 }

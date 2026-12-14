@@ -186,7 +186,9 @@ function displayUserProfile(user) {
     var avatarUrl = user.avatar_url ||
         'https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=200&background=475569&color=fff&bold=true';
 
-    document.getElementById('profileTitle').textContent     = name + "'s profile";
+    document.getElementById('profileTitle').textContent     = name;
+    document.getElementById('upHandle').textContent         = '@' + user.username;
+    document.title = name + ' - MediaListory';
     document.getElementById('gameListTitle').textContent    = name + "'s library";
     document.getElementById('customListsTitle').textContent = name + "'s collections";
     document.getElementById('userAvatar').src               = avatarUrl;
@@ -696,7 +698,9 @@ function upShowToast(msg, type) {
 }
 
 function formatDate(dateString) {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    var d = dateString ? new Date(dateString) : null;
+    if (!d || isNaN(d.getTime())) return 'Not shared';
+    return d.toLocaleDateString('en-US', {
         year: 'numeric', month: 'long', day: 'numeric'
     });
 }

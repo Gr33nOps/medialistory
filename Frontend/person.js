@@ -123,8 +123,8 @@
     tabs.innerHTML = all.map(function (t) {
       var on = t.key === activeCategory;
       return '<button type="button" class="media-tab' + (on ? ' active' : '') + '" role="tab"' +
-        ' aria-selected="' + (on ? 'true' : 'false') + '" data-category="' + esc(t.key) + '">' +
-        esc(t.label) + ' <span class="pt-count">' + t.count + '</span></button>';
+        ' aria-selected="' + (on ? 'true' : 'false') + '" data-category="' + esc(t.key) + '" data-media="' + esc(t.key) + '">' +
+        esc(t.label) + ' <span class="mt-count">' + t.count + '</span></button>';
     }).join('');
   }
 
