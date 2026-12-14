@@ -62,6 +62,26 @@ const OAUTH_PROVIDERS = {
   }
 };
 
+// ── Account linking ──────────────────────────────────────────────────────────
+// A social sign-in only ever opens the account that was created with that same
+// provider identity (users.auth_id = '<provider>:<id>'). It never attaches to an
+// existing account just because the email matches: email/password sign-up does
+// not verify the address, so anyone could register a password account under
+// someone else's email and wait for them to arrive through Google or GitHub.
+// Linking on email would hand the victim's sign-in to an account the attacker
+// still holds the password for. When the email is already taken, the person is
+// told which sign-in method that account uses instead.
+const PROVIDER_LABELS = { google: 'Google', github: 'GitHub' };
+
+function signInMethodFor(user) {
+  const prefix = String((user && user.auth_id) || '').split(':')[0];
+  return PROVIDER_LABELS[prefix] ? `Sign in with ${PROVIDER_LABELS[prefix]}` : 'Sign in with your email and password';
+}
+
+function emailInUseMessage(user) {
+  return `An account with this email already exists. ${signInMethodFor(user)} instead.`;
+}
+
 // ── One-time OAuth hand-off codes ────────────────────────────────────────────
 // The callback sets an httpOnly session cookie, but when the frontend is on a
 // different origin (Vercel) than this API, SameSite=Lax stops that cookie from
@@ -242,10 +262,16 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
       const identity = await P.fetchIdentity(accessToken);
       if (!identity || !identity.email) { res.setHeader('Set-Cookie', clearState); return fail('Could not read a verified email from your account'); }
 
+      // Only the account created with this exact provider identity; see the
+      // note on account linking at the top of this file.
       const authId = `${provider}:${identity.sub}`;
       let dbUser = await db('users').where({ auth_id: authId }).first();
-      if (!dbUser) dbUser = await db('users').whereRaw('LOWER(email) = LOWER(?)', [identity.email]).first();
       if (!dbUser) {
+        const sameEmail = await db('users').whereRaw('LOWER(email) = LOWER(?)', [identity.email]).first('auth_id');
+        if (sameEmail) {
+          res.setHeader('Set-Cookie', clearState);
+          return fail(emailInUseMessage(sameEmail));
+        }
         const username = await allocateUsername(db, identity.name || identity.email.split('@')[0]);
         try {
           const [row] = await db('users').insert({
@@ -257,10 +283,9 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
           }).returning('id');
           dbUser = await db('users').where({ id: row.id ?? row }).first();
         } catch (_) {
-          dbUser = await db('users').whereRaw('LOWER(email) = LOWER(?)', [identity.email]).first();
+          // A second callback for the same identity may have created it first.
+          dbUser = await db('users').where({ auth_id: authId }).first();
         }
-      } else if (!dbUser.auth_id) {
-        await db('users').where({ id: dbUser.id }).update({ auth_id: authId });
       }
       if (!dbUser) { res.setHeader('Set-Cookie', clearState); return fail('Could not create your profile'); }
       if (dbUser.is_banned) { res.setHeader('Set-Cookie', clearState); return fail('Your account has been banned'); }
@@ -389,6 +414,12 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
         : cleanUsername;
       if (await isUsernameTaken(db, cleanUsername)) {
         return res.status(400).json({ error: 'Username already taken' });
+      }
+      // Neon Auth only knows its own password accounts. Accounts created through
+      // Google or GitHub live only here, so check the email against them too.
+      const emailOwner = await db('users').whereRaw('LOWER(email) = LOWER(?)', [email.trim()]).first('auth_id');
+      if (emailOwner) {
+        return res.status(400).json({ error: emailInUseMessage(emailOwner) });
       }
 
       let identity;
@@ -595,3 +626,4 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
 };
 
 module.exports.OAUTH_CODE_TTL_MS = OAUTH_CODE_TTL_MS;
+module.exports.emailInUseMessage = emailInUseMessage;
