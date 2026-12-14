@@ -22,7 +22,7 @@ let bootedAt = 0;
 
 // The Express app's exact limits and messages.
 const AUTH_LIMIT = { limit: 40, windowMs: 15 * 60 * 1000 };
-const AUTH_LIMIT_SKIP = new Set(['/public-config', '/session', '/me']);
+const AUTH_LIMIT_SKIP = new Set(['/public-config', '/session', '/me', '/linked-accounts']);
 const CATALOG_LIMIT = { limit: 60, windowSec: 60 }; // enforced by the CATALOG_RATE_LIMITER binding
 
 const EXPOSED_HEADERS = 'X-Has-More, X-Sort-State, X-Filters-Applied';

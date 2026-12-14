@@ -49,7 +49,7 @@ present (banned users get 403); **user** = `verifyToken` + `checkBanned`;
 | GET | `/ready` | public | `{status:"ready", db:true, igdb:bool, rateLimitStore}` or `503 {status:"not_ready", db:false}` |
 
 **`/api/auth`** (`auth.js`): auth limiter: 40 requests / 15 min / IP, except
-`GET /public-config`, `GET /session`, `GET /me`.
+`GET /public-config`, `GET /session`, `GET /me`, `GET /linked-accounts`.
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
@@ -57,6 +57,9 @@ present (banned users get 403); **user** = `verifyToken` + `checkBanned`;
 | GET | `/oauth/:provider/start` | public | Sets `mgl_oauth` state cookie, 302 to Google/GitHub |
 | GET | `/oauth/:provider/callback` | public | Code exchange, user upsert, sets `mgl_token` cookie, mints one-time hand-off code, 302 to `FRONTEND_URL/auth.html?oauth=done&code=…` (errors: `?oauth_error=…`) |
 | POST | `/oauth/exchange` | public | `{code}` → `{token, user}`; single use, 2 min TTL |
+| POST | `/oauth/:provider/link` | user | `{ticket}`: single-use link ticket for the signed-in user, 2 min TTL |
+| GET | `/oauth/:provider/link` | ticket | Redeems `?ticket=`, sets `mgl_oauth` with a signed link intent, 302 to Google/GitHub; callback returns to `FRONTEND_URL/profile.html?linked=…` (errors: `?link_error=…`) |
+| GET | `/linked-accounts` | user | `{providers, linked}` |
 | POST | `/oauth/complete` | public | `{token (Neon Auth JWT), rememberMe}` → session |
 | PUT | `/username` | user | |
 | POST | `/register` | public | Neon Auth sign-up, local user row, session |

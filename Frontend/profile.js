@@ -85,7 +85,99 @@ function initPage() {
     }
 
     initDangerZone();
+    initLinkedAccounts();
     loadProfile();
+}
+
+// ── Sign-in methods: connect Google / GitHub to this account ───────────────
+var LINK_PROVIDER_LABELS = { google: 'Google', github: 'GitHub' };
+
+function linkApi(path, options) {
+    if (typeof apiFetch === 'function') return apiFetch(path, options);
+    var opts = Object.assign({}, options || {});
+    opts.headers = Object.assign({ 'Authorization': 'Bearer ' + authToken }, opts.headers || {});
+    return fetch(API_BASE + path, opts);
+}
+
+function linkToast(message, type) {
+    if (typeof toast === 'function') toast(message, type);
+    else if (typeof notify === 'function') notify(message, type);
+}
+
+// The callback sends the browser back here with ?linked=<provider> or
+// ?link_error=<message>. Report it once, then drop it from the address bar.
+function readLinkResult() {
+    var params = new URLSearchParams(window.location.search);
+    var linked = params.get('linked');
+    var error = params.get('link_error');
+    if (!linked && !error) return false;
+    if (linked && LINK_PROVIDER_LABELS[linked]) {
+        linkToast(LINK_PROVIDER_LABELS[linked] + ' is now connected. You can use it to sign in.', 'success');
+    } else if (error) {
+        linkToast(error, 'error');
+    }
+    params.delete('linked');
+    params.delete('link_error');
+    var rest = params.toString();
+    history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash);
+    return true;
+}
+
+async function initLinkedAccounts() {
+    var section = document.getElementById('linkedAccounts');
+    var statusEl = document.getElementById('linkedAccountsStatus');
+    var row = document.getElementById('linkedAccountsButtons');
+    if (!section || !statusEl || !row) return;
+    var returned = readLinkResult();
+
+    var data;
+    try {
+        var r = await linkApi('/auth/linked-accounts');
+        if (!r.ok) return;
+        data = await r.json();
+    } catch (_) {
+        return;
+    }
+    var providers = (data.providers || []).filter(function (p) { return LINK_PROVIDER_LABELS[p]; });
+    if (!providers.length) return;
+
+    var linked = data.linked && LINK_PROVIDER_LABELS[data.linked] ? data.linked : null;
+    statusEl.textContent = linked
+        ? 'You can sign in with ' + LINK_PROVIDER_LABELS[linked] + '.'
+        : 'No Google or GitHub account is connected yet.';
+
+    row.textContent = '';
+    providers.forEach(function (p) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-secondary';
+        if (p === linked) {
+            btn.textContent = LINK_PROVIDER_LABELS[p] + ' connected';
+            btn.disabled = true;
+        } else {
+            btn.textContent = (linked ? 'Switch to ' : 'Connect ') + LINK_PROVIDER_LABELS[p];
+            btn.addEventListener('click', function () { startAccountLink(p, btn); });
+        }
+        row.appendChild(btn);
+    });
+    section.hidden = false;
+    if (returned) section.open = true;
+}
+
+async function startAccountLink(provider, button) {
+    var label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Opening ' + LINK_PROVIDER_LABELS[provider] + '…';
+    try {
+        var r = await linkApi('/auth/oauth/' + encodeURIComponent(provider) + '/link', { method: 'POST' });
+        var data = await r.json().catch(function () { return {}; });
+        if (!r.ok || !data.ticket) throw new Error(data.error || 'Could not start connecting your account.');
+        window.location.href = API_BASE + '/auth/oauth/' + encodeURIComponent(provider) + '/link?ticket=' + encodeURIComponent(data.ticket);
+    } catch (err) {
+        linkToast(err.message || 'Could not start connecting your account.', 'error');
+        button.disabled = false;
+        button.textContent = label;
+    }
 }
 
 async function loadProfile() {

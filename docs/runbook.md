@@ -38,7 +38,7 @@ App buttons ask Neon Auth for the provider URL (`POST {NEON_AUTH_BASE_URL}/sign-
 
 ### Account linking (same email, different providers)
 
-Neon Auth (Better Auth) treats each provider identity separately unless linked. Email/password and Google with the same address are distinct users unless account-linking is enabled in the Neon Auth config. Prefer one path per person; to merge manually, export (`GET /api/user/export`), pick a canonical account, re-add. Password reset needs a configured Neon Auth email provider (`neon neon-auth config email-provider`); until then `/api/auth/forgot-password` returns the generic message but sends nothing.
+A Google or GitHub sign-in only opens the account whose `users.auth_id` is that exact `<provider>:<sub>`; it is never attached to an existing account because the email matches (password sign-up does not verify email addresses). A signed-in user can connect Google or GitHub from **Profile > Sign-in methods**: the backend mints a single-use link ticket for the session, the state cookie carries an HMAC-signed link intent, and the callback sets `users.auth_id` for that user only, refusing an identity another account already holds. `auth_id` holds one identity, so connecting a provider replaces the previous one; password sign-in is unaffected because it finds the row by `users.id` (the Neon Auth id). To merge two existing accounts manually, export (`GET /api/user/export`), pick a canonical account, re-add. Password reset needs a configured Neon Auth email provider (`neon neon-auth config email-provider`); until then `/api/auth/forgot-password` returns the generic message but sends nothing.
 
 ### Sessions (httpOnly cookie + Bearer)
 

@@ -5019,6 +5019,7 @@ body.imp-open { overflow: hidden; }
 .data-export { display: inline-flex; align-items: center; gap: 8px; }
 .data-export .filter-select { margin: 0; }
 .data-tools-note { margin: 12px 0 0; font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; max-width: 66ch; }
+.data-tools-note.linked-accounts-status { margin: 0 0 12px; color: var(--text-secondary); }
 @media (max-width: 560px) {
     .data-tools-row { flex-direction: column; align-items: stretch; }
     .data-export { justify-content: space-between; }

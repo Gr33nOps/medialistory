@@ -83,13 +83,16 @@ A unique index on `(provider, media_type, provider_id)` guarantees IDs from diff
 - `GET /api/auth/session` - restore session from httpOnly cookie when localStorage is empty
 - Social sign-in (direct, same-origin OAuth2 - first-party cookies):
   - `GET /api/auth/oauth/:provider/start` (`google` | `github`) - sets a signed state cookie and redirects to the provider's consent screen. Optional `?remember=1`.
-  - `GET /api/auth/oauth/:provider/callback` - verifies state, exchanges the code, maps identity to a local user (by `provider:sub` or verified email; creates on first sign-in), sets the `mgl_token` cookie, and redirects to `<FRONTEND_URL>/auth.html?oauth=done` (errors → `?oauth_error=...`).
+  - `GET /api/auth/oauth/:provider/callback` - verifies state, exchanges the code, maps identity to a local user (by `provider:sub` only; creates on first sign-in, refuses an email another account already uses). For a link intent it attaches the identity to the signed-in account instead and redirects to `<FRONTEND_URL>/profile.html?linked=<provider>` (errors → `?link_error=...`), sets the `mgl_token` cookie, and redirects to `<FRONTEND_URL>/auth.html?oauth=done` (errors → `?oauth_error=...`).
+  - `POST /api/auth/oauth/:provider/link` (auth required) - returns `{ ticket }`, a single-use, 2-minute ticket bound to the session's user and token version.
+  - `GET /api/auth/oauth/:provider/link?ticket=...` - redeems the ticket, stores the HMAC-signed link intent in the state cookie, and redirects to the provider.
+  - `GET /api/auth/linked-accounts` (auth required) - `{ providers: [...], linked: 'google' | 'github' | null }`.
   - `GET /api/auth/public-config` - returns `{ providers: [...] }` (only providers whose client id/secret are configured), so the UI shows the right buttons.
   - Register redirect URIs on each provider: `<FRONTEND_URL>/api/auth/oauth/google/callback` and `<FRONTEND_URL>/api/auth/oauth/github/callback`.
 - `POST /api/auth/oauth/complete` - legacy token-based path (`{ access_token, rememberMe? }`); retained for compatibility, superseded by the redirect flow above.
 - `PUT /api/auth/username` - claim username after OAuth (auth required)
 - `POST /api/auth/logout` - clears cookie (auth optional)
-- Same email via Google vs GitHub vs password is **not** auto-merged - see `docs/runbook.md` (Account linking)
+- Same email via Google vs GitHub vs password is **not** auto-merged; a signed-in user connects a provider explicitly - see `docs/runbook.md` (Account linking)
 
 ## Profiles
 

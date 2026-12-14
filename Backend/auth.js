@@ -71,7 +71,29 @@ const OAUTH_PROVIDERS = {
 // Linking on email would hand the victim's sign-in to an account the attacker
 // still holds the password for. When the email is already taken, the person is
 // told which sign-in method that account uses instead.
+//
+// The only way to attach Google or GitHub to an existing account is the
+// explicit link flow below, started by a signed-in user from settings:
+//   1. POST /oauth/:provider/link (session required) mints a single-use,
+//      two-minute link ticket bound to the session's user id and token version.
+//   2. The browser navigates to GET /oauth/:provider/link?ticket=..., which
+//      redeems the ticket and stores the link intent in the mgl_oauth state
+//      cookie, HMAC-signed with the server's JWT secret.
+//   3. The callback checks the signature, re-checks the account (still exists,
+//      not banned, same token version, and the session cookie if one is sent
+//      belongs to the same user) and then sets users.auth_id for that user only,
+//      and only if no other account already holds the identity.
+// users.auth_id holds one identity, so linking replaces whatever was there.
+// Password sign-in never reads auth_id (it finds the row by users.id, which is
+// the Neon Auth id), so a password account keeps its password. An account that
+// was created through one provider and links the other moves to that provider.
 const PROVIDER_LABELS = { google: 'Google', github: 'GitHub' };
+const LINK_TICKET_KIND = 'oauth-link';
+
+function providerOfAuthId(authId) {
+  const prefix = String(authId || '').split(':')[0];
+  return PROVIDER_LABELS[prefix] && String(authId).includes(':') ? prefix : null;
+}
 
 function signInMethodFor(user) {
   const prefix = String((user && user.auth_id) || '').split(':')[0];
@@ -90,7 +112,9 @@ function emailInUseMessage(user) {
 // stores in localStorage, exactly like email/password login).
 //
 // A store is { create(entry) -> code, consume(code) -> entry | null }, both
-// async. This one keeps codes in memory, which is right for a single Node
+// async. The same store also holds the account-link tickets
+// ({ kind: 'oauth-link', ... }); each redeeming route only accepts its own
+// kind. This one keeps codes in memory, which is right for a single Node
 // process. The Worker passes a Durable Object-backed store instead, because the
 // callback and the exchange can land on different isolates.
 const OAUTH_CODE_TTL_MS = 2 * 60 * 1000;
@@ -117,7 +141,8 @@ function createMemoryOauthCodeStore() {
       if (!entry) return null;
       codes.delete(key); // single use
       if (entry.expiresAt <= Date.now()) return null;
-      return { token: entry.token, user: entry.user };
+      const { expiresAt: _expiresAt, ...value } = entry;
+      return value;
     }
   };
 }
@@ -196,17 +221,19 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
     res.json({ providers: enabledProviders() });
   });
 
-  // ---- Direct OAuth2 (same-origin) --------------------------------------------
-  // Step 1: redirect the browser to the provider with a CSRF state bound to a cookie.
-  router.get('/oauth/:provider/start', (req, res) => {
-    const provider = String(req.params.provider || '').toLowerCase();
-    const P = OAUTH_PROVIDERS[provider];
-    if (!P || !P.clientId() || !P.clientSecret()) {
-      return res.status(404).send('This sign-in method is not available.');
-    }
+  function configuredProvider(name) {
+    const provider = String(name || '').toLowerCase();
+    const P = Object.prototype.hasOwnProperty.call(OAUTH_PROVIDERS, provider) ? OAUTH_PROVIDERS[provider] : null;
+    return P && P.clientId() && P.clientSecret() ? { provider, P } : null;
+  }
+
+  // Set the mgl_oauth state cookie and send the browser to the provider.
+  // `extra` is merged into the cookie (the signed link intent, for linking).
+  function redirectToProvider(req, res, provider, P, extra = {}) {
     const state = crypto.randomBytes(20).toString('hex');
     const remember = req.query.remember === '0' ? '0' : '1';
-    const payload = encodeURIComponent(JSON.stringify({ state, provider, remember }));
+    const fields = typeof extra === 'function' ? extra(state) : extra;
+    const payload = encodeURIComponent(JSON.stringify({ state, provider, remember, ...fields }));
     const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
     // nosemgrep: javascript.express.session-fixation.session-fixation -- value is a server-generated CSRF state (crypto.randomBytes), never user input
     res.setHeader('Set-Cookie', `mgl_oauth=${payload}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600${secure}`);
@@ -221,7 +248,134 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
     Object.entries(P.extraAuthParams || {}).forEach(([k, v]) => params.set(k, v));
     // nosemgrep: javascript.express.web.tainted-redirect-express.tainted-redirect-express -- P.authorizeUrl is a hardcoded provider endpoint; provider is validated against the OAUTH_PROVIDERS allowlist
     res.redirect(`${P.authorizeUrl}?${params.toString()}`);
+  }
+
+  // ── Link intent signature ──────────────────────────────────────────────────
+  // The intent in the state cookie names the account to link, so it is signed:
+  // a cookie edited to carry someone else's user id fails verification.
+  function linkIntentSignature(state, provider, uid, tv) {
+    return crypto.createHmac('sha256', String(JWT_SECRET))
+      .update(['mgl-oauth-link', state, provider, uid, tv].join('|'))
+      .digest('hex');
+  }
+  function verifyLinkIntent(stored, provider) {
+    if (!stored || stored.intent !== 'link' || typeof stored.sig !== 'string') return null;
+    if (typeof stored.state !== 'string' || typeof stored.uid !== 'string' || !stored.uid) return null;
+    const tv = Number(stored.tv);
+    if (!Number.isInteger(tv) || tv < 0) return null;
+    const expected = Buffer.from(linkIntentSignature(stored.state, provider, stored.uid, tv), 'hex');
+    const given = Buffer.from(stored.sig, 'hex');
+    if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return null;
+    return { uid: stored.uid, tv };
+  }
+
+  // ---- Direct OAuth2 (same-origin) --------------------------------------------
+  // Step 1: redirect the browser to the provider with a CSRF state bound to a cookie.
+  router.get('/oauth/:provider/start', (req, res) => {
+    const found = configuredProvider(req.params.provider);
+    if (!found) return res.status(404).send('This sign-in method is not available.');
+    redirectToProvider(req, res, found.provider, found.P);
   });
+
+  // ---- Linking a provider to the signed-in account ----------------------------
+  // Which providers are offered and which one (if any) this account signs in with.
+  router.get('/linked-accounts', verifyToken, checkBanned, async (req, res) => {
+    try {
+      const dbUser = await db('users').where({ id: req.userId }).first('auth_id');
+      if (!dbUser) return res.status(404).json({ error: 'User not found' });
+      res.json({ providers: enabledProviders(), linked: providerOfAuthId(dbUser.auth_id) });
+    } catch (error) {
+      return clientError(res, 500, 'Could not load connected accounts', error);
+    }
+  });
+
+  // Link step 1 (fetch, with the session): mint a single-use ticket for this
+  // user. The browser can't carry the Bearer token on a top-level navigation,
+  // so the ticket is what proves the session to the next step.
+  router.post('/oauth/:provider/link', verifyToken, checkBanned, async (req, res) => {
+    const found = configuredProvider(req.params.provider);
+    if (!found) return res.status(404).json({ error: 'This sign-in method is not available.' });
+    try {
+      const ticket = await oauthCodes.create({
+        kind: LINK_TICKET_KIND,
+        provider: found.provider,
+        userId: String(req.userId),
+        tv: Number(req.tokenVersion || 0)
+      });
+      res.json({ ticket });
+    } catch (error) {
+      return clientError(res, 500, 'Could not start connecting your account', error);
+    }
+  });
+
+  // Link step 2 (top-level navigation): redeem the ticket, store the signed
+  // intent in the state cookie, and go to the provider.
+  router.get('/oauth/:provider/link', async (req, res) => {
+    const frontend = publicOrigin(req);
+    const fail = (msg) => res.redirect(`${frontend}/profile.html?link_error=${encodeURIComponent(msg)}`);
+    const found = configuredProvider(req.params.provider);
+    if (!found) return fail('This sign-in method is not available.');
+    try {
+      const entry = await oauthCodes.consume(String(req.query.ticket || '')).catch(() => null);
+      if (!entry || entry.kind !== LINK_TICKET_KIND || entry.provider !== found.provider || !entry.userId) {
+        return fail('This link request has expired. Please try again.');
+      }
+      const dbUser = await db('users').where({ id: entry.userId }).first();
+      if (!dbUser || dbUser.is_banned || Number(dbUser.token_version || 0) !== Number(entry.tv)) {
+        return fail('Your session has ended. Please sign in again.');
+      }
+      const uid = String(entry.userId);
+      const tv = Number(entry.tv);
+      redirectToProvider(req, res, found.provider, found.P, (state) => ({
+        intent: 'link',
+        uid,
+        tv,
+        sig: linkIntentSignature(state, found.provider, uid, tv)
+      }));
+    } catch (error) {
+      console.error('OAuth link start error:', error.message);
+      return fail('Could not start connecting your account. Please try again.');
+    }
+  });
+
+  // Link step 3, run by the callback once the provider identity is known.
+  async function completeLink(req, res, provider, intent, authId, clearState) {
+    const frontend = publicOrigin(req);
+    const label = PROVIDER_LABELS[provider];
+    const fail = (msg) => {
+      res.setHeader('Set-Cookie', clearState);
+      return res.redirect(`${frontend}/profile.html?link_error=${encodeURIComponent(msg)}`);
+    };
+
+    const dbUser = await db('users').where({ id: intent.uid }).first();
+    if (!dbUser || dbUser.is_banned || Number(dbUser.token_version || 0) !== intent.tv) {
+      return fail('Your session has ended. Please sign in again.');
+    }
+    // A session cookie for a different account means this browser is no
+    // longer signed in as the person who started the link.
+    const sessionToken = getTokenFromRequest(req);
+    if (sessionToken) {
+      let payload = null;
+      try { payload = await jwt.verify(sessionToken, JWT_SECRET); } catch (_) {}
+      if (payload && String(payload.userId || payload.id) !== intent.uid) {
+        return fail('You are signed in to a different account. Please try again.');
+      }
+    }
+
+    const taken = `This ${label} account is already connected to another MediaListory account.`;
+    const owner = await db('users').where({ auth_id: authId }).first('id');
+    if (owner && String(owner.id) !== intent.uid) return fail(taken);
+    if (!owner) {
+      try {
+        await db('users').where({ id: intent.uid }).update({ auth_id: authId, updated_at: db.fn.now() });
+      } catch (err) {
+        if (isUniqueViolation(err)) return fail(taken);
+        throw err;
+      }
+    }
+    res.setHeader('Set-Cookie', clearState);
+    return res.redirect(`${frontend}/profile.html?linked=${encodeURIComponent(provider)}`);
+  }
 
   // Step 2: provider redirects back here (same-origin). Exchange the code, map the
   // user, mint the app JWT, set the httpOnly cookie, and bounce to the app.
@@ -229,19 +383,33 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
     const provider = String(req.params.provider || '').toLowerCase();
     const P = OAUTH_PROVIDERS[provider];
     const frontend = publicOrigin(req);
-    const fail = (msg) => res.redirect(`${frontend}/auth.html?oauth_error=${encodeURIComponent(msg || 'Sign-in failed')}`);
+    let stored = {};
+    try { stored = JSON.parse(parseCookies(req).mgl_oauth || '{}') || {}; } catch (_) {}
+    // A link flow returns to settings rather than the sign-in page.
+    const linking = !!(stored && stored.intent);
+    const fail = (msg) => res.redirect(linking
+      ? `${frontend}/profile.html?link_error=${encodeURIComponent(msg || 'Could not connect your account')}`
+      : `${frontend}/auth.html?oauth_error=${encodeURIComponent(msg || 'Sign-in failed')}`);
     try {
       if (!P) return fail('Unknown sign-in provider');
       const { code, state, error } = req.query;
-      if (error) return fail('Sign-in was cancelled');
-
-      let stored = {};
-      try { stored = JSON.parse(parseCookies(req).mgl_oauth || '{}'); } catch (_) {}
       const clearState = `mgl_oauth=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`;
+      if (error) { res.setHeader('Set-Cookie', clearState); return fail('Sign-in was cancelled'); }
 
       if (!code || !state || state !== stored.state || stored.provider !== provider) {
         res.setHeader('Set-Cookie', clearState);
         return fail('Your sign-in session expired. Please try again.');
+      }
+
+      // Any intent other than a correctly signed link is refused outright; it
+      // never falls through to an ordinary sign-in.
+      let linkIntent = null;
+      if (linking) {
+        linkIntent = verifyLinkIntent(stored, provider);
+        if (!linkIntent) {
+          res.setHeader('Set-Cookie', clearState);
+          return fail('This link request could not be verified. Please try again from settings.');
+        }
       }
 
       const tokenRes = await fetch(P.tokenUrl, {
@@ -265,6 +433,8 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
       // Only the account created with this exact provider identity; see the
       // note on account linking at the top of this file.
       const authId = `${provider}:${identity.sub}`;
+      if (linkIntent) return await completeLink(req, res, provider, linkIntent, authId, clearState);
+
       let dbUser = await db('users').where({ auth_id: authId }).first();
       if (!dbUser) {
         const sameEmail = await db('users').whereRaw('LOWER(email) = LOWER(?)', [identity.email]).first('auth_id');
@@ -319,7 +489,8 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
       console.error('OAuth code lookup failed:', error.message);
       return null;
     });
-    if (!entry) return res.status(400).json({ error: 'This sign-in link has expired. Please try again.' });
+    // A link ticket lives in the same store but is never a sign-in.
+    if (!entry || entry.kind || !entry.token) return res.status(400).json({ error: 'This sign-in link has expired. Please try again.' });
     return res.json({ token: entry.token, user: entry.user });
   });
 
