@@ -146,7 +146,7 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
   const { clientError } = require('./errors');
   const router = Router();
 
-  const STATUSES = ['playing', 'completed', 'plan_to_play', 'on_hold', 'dropped'];
+  const { STATUSES } = require('./validation');
 
 
   /* Seasons for a title, with this user's entries merged in. The catalog side is

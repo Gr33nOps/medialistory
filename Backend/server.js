@@ -124,9 +124,10 @@ const ALLOWED_ORIGINS = new Set([FRONTEND_URL, BACKEND_ORIGIN, ...EXTRA_ORIGINS]
 
 app.use(cors({
   origin(origin, callback) {
+    // Localhost origins are for local development only, as on the Worker.
     if (!origin ||
         ALLOWED_ORIGINS.has(origin) ||
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+        (!IS_PROD && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) {
       return callback(null, true);
     }
     return callback(new Error('Not allowed by CORS'));
@@ -286,6 +287,10 @@ if (Sentry && typeof Sentry.setupExpressErrorHandler === 'function') {
 app.use((err, req, res, next) => {
   if (err && err.message === 'Not allowed by CORS') {
     return res.status(403).json({ error: 'CORS blocked' });
+  }
+  // Malformed or oversized JSON from express.json() is the client's error.
+  if (err && (err.type === 'entity.parse.failed' || err.type === 'entity.too.large')) {
+    return res.status(err.status || 400).json({ error: err.type === 'entity.too.large' ? 'Request body too large' : 'Invalid JSON body' });
   }
   return clientError(res, 500, 'Something went wrong!', err);
 });

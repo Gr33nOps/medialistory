@@ -73,6 +73,39 @@ module.exports = (db, verifyToken, checkBanned) => {
     return { items: recent, pinned: false };
   }
 
+  /* Whether this viewer may see a profile's library and connections: their own,
+     a public account, or a private one they follow. */
+  async function canViewProfile(viewerId, user) {
+    if (!user.is_private || viewerId === user.id) return true;
+    const follows = await db('user_follows')
+      .where({ follower_id: viewerId, following_id: user.id }).first();
+    return !!follows;
+  }
+
+  /* Followers or following of one account, in one query, with avatars as URLs.
+     `side` is the column holding the account; the listed people are on the other. */
+  async function connections(req, userId, side) {
+    const other = side === 'following_id' ? 'follower_id' : 'following_id';
+    const rows = await db('user_follows as f')
+      .join('users as u', `f.${other}`, 'u.id')
+      .where(`f.${side}`, userId)
+      .where('u.is_banned', false)
+      .orderBy('f.created_at', 'desc')
+      .select('u.id', 'u.username', 'u.display_name', 'u.bio', 'u.accent', 'u.banner_style',
+              'u.is_private', 'u.created_at', ...avatars.columns(db, 'u'));
+    return rows.map(r => ({
+      id:           r.id,
+      username:     r.username     || 'unknown',
+      display_name: r.display_name || r.username || '',
+      avatar_url:   avatars.urlFor(req, r),
+      bio:          r.bio          || '',
+      accent:       r.accent       || null,
+      banner_style: r.banner_style || 'posters',
+      is_private:   !!r.is_private,
+      created_at:   r.created_at
+    }));
+  }
+
   /* One pairwise Similar Taste score, cached briefly. The key is order
      independent because the score is symmetric, so two people looking at each
      other share the entry. */
@@ -318,17 +351,12 @@ module.exports = (db, verifyToken, checkBanned) => {
       const userId = req.params.userId;
       const user = await getPublicUser(userId, req);
       if (!user) return res.status(404).json({ error: 'User not found' });
+      // Who a private account knows is part of what going private hides.
+      if (!(await canViewProfile(req.userId, user))) {
+        return res.status(403).json({ error: 'This account is private', private: true });
+      }
 
-      const rows = await db('user_follows')
-        .where('following_id', userId)
-        .orderBy('created_at', 'desc')
-        .select('follower_id');
-
-      const followers = (
-        await Promise.all(rows.map(r => getPublicUser(r.follower_id)))
-      ).filter(Boolean);
-
-      res.json({ followers });
+      res.json({ followers: await connections(req, userId, 'following_id') });
     } catch (error) {
       console.error('Get user followers error:', error);
       return clientError(res, 400, 'Request failed', error);
@@ -340,17 +368,11 @@ module.exports = (db, verifyToken, checkBanned) => {
       const userId = req.params.userId;
       const user = await getPublicUser(userId, req);
       if (!user) return res.status(404).json({ error: 'User not found' });
+      if (!(await canViewProfile(req.userId, user))) {
+        return res.status(403).json({ error: 'This account is private', private: true });
+      }
 
-      const rows = await db('user_follows')
-        .where('follower_id', userId)
-        .orderBy('created_at', 'desc')
-        .select('following_id');
-
-      const following = (
-        await Promise.all(rows.map(r => getPublicUser(r.following_id)))
-      ).filter(Boolean);
-
-      res.json({ following });
+      res.json({ following: await connections(req, userId, 'follower_id') });
     } catch (error) {
       console.error('Get user following error:', error);
       return clientError(res, 400, 'Request failed', error);
@@ -396,10 +418,16 @@ module.exports = (db, verifyToken, checkBanned) => {
   router.get('/:userId/lists/:listId', verifyToken, checkBanned, async (req, res) => {
     try {
       const userId = req.params.userId;
-      const listId = parseInt(req.params.listId);
+      const listId = parseInt(req.params.listId, 10);
+      if (!Number.isFinite(listId)) return res.status(404).json({ error: 'List not found or is private' });
 
       const user = await getPublicUser(userId, req);
       if (!user) return res.status(404).json({ error: 'User not found' });
+      // The same rule as the lists index above: a private account's public
+      // lists are for its followers.
+      if (!(await canViewProfile(req.userId, user))) {
+        return res.status(403).json({ error: 'This account is private', private: true });
+      }
 
       const list = await db('custom_lists')
         .where({ id: listId, user_id: userId, is_public: true })

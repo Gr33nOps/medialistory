@@ -20,13 +20,16 @@ function createAuthMiddleware(db, jwtSecret) {
     req.userId = decoded.userId;
     req.tokenVersion = Number(decoded.tv || 0);
 
+    let row;
     try {
-      const row = await db('users').where({ id: req.userId }).first('token_version');
-      if (row && Number(row.token_version || 0) !== req.tokenVersion) {
-        return res.status(401).json({ error: 'Session expired. Please log in again.' });
-      }
-    } catch (_) {
-      // token_version column may not exist yet - allow token until migration is applied
+      row = await db('users').where({ id: req.userId }).first('token_version');
+    } catch (error) {
+      return clientError(res, 500, 'Server error', error);
+    }
+    // A deleted account's token, or one issued before a password change.
+    if (!row) return res.status(401).json({ error: 'Session expired. Please log in again.' });
+    if (Number(row.token_version || 0) !== req.tokenVersion) {
+      return res.status(401).json({ error: 'Session expired. Please log in again.' });
     }
 
     return next();
@@ -44,11 +47,15 @@ function createAuthMiddleware(db, jwtSecret) {
     } catch (_) {
       return next();
     }
-    req.userId = decoded.userId;
     try {
-      const row = await db('users').where({ id: req.userId }).first('is_banned');
-      if (row && row.is_banned) return res.status(403).json({ error: 'Your account has been banned' });
-    } catch (_) {}
+      const row = await db('users').where({ id: decoded.userId }).first('is_banned', 'token_version');
+      // A revoked or orphaned token browses as a guest, as verifyToken would refuse it.
+      if (!row || Number(row.token_version || 0) !== Number(decoded.tv || 0)) return next();
+      if (row.is_banned) return res.status(403).json({ error: 'Your account has been banned' });
+      req.userId = decoded.userId;
+    } catch (_) {
+      // The catalog is readable without an account, so a failed lookup is not fatal.
+    }
     return next();
   };
 

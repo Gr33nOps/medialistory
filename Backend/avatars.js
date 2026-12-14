@@ -49,6 +49,9 @@ function columns(db, alias = 'users') {
 }
 
 function originOf(req) {
+  // Relative when there is no request to read the host from; the frontend's
+  // API base resolves it. Better than throwing for every row in a list.
+  if (!req || typeof req.get !== 'function') return '';
   // Behind a TLS-terminating proxy (the legacy Node server) this needs `trust proxy` set
   // for req.protocol to be https rather than http. Without it every avatar URL
   // would be blocked as mixed content on the https frontend.

@@ -5,6 +5,9 @@ const { clientError } = require('./errors');
 const { parseIgdbClientId, slugify } = require('./igdbUtils');
 const { parseMediaRef, externalRef, isValidMediaType, providerFor } = require('./tmdbUtils');
 const { syncOverall, ensureSeasons, seedOwnSeasonFromTitle } = require('./seasons');
+const {
+  isStatus, parseScore, cleanText, isHexColor, cleanImageUrl, SCORE_ERROR, STATUS_ERROR
+} = require('./validation');
 
 module.exports = (db, verifyToken, checkBanned, deps = {}) => {
   const router = Router();
@@ -38,9 +41,41 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
   // Optional per-item review/note: trim and cap length; empty becomes null.
   const NOTE_MAX = 2000;
   function cleanNote(value) {
-    if (value == null) return null;
-    const t = String(value).trim().slice(0, NOTE_MAX);
-    return t.length ? t : null;
+    return cleanText(value, NOTE_MAX);
+  }
+
+  const LIST_DESCRIPTION_MAX = 1000;
+  const CATEGORIES = ['movie', 'series', 'anime', 'game'];
+
+  /* Status and score checks shared by every write below. Returns an error
+     message, or null when both are acceptable (absent counts as acceptable). */
+  function entryError(status, score) {
+    if (status !== undefined && status !== null && status !== '' && !isStatus(status)) return STATUS_ERROR;
+    if (!parseScore(score).ok) return SCORE_ERROR;
+    return null;
+  }
+
+  // Catalog metadata arrives from the client with the first add of a title and
+  // is shared by everyone afterwards, so it is coerced to the shapes the
+  // columns hold rather than stored as sent.
+  function finiteOrNull(value, max) {
+    const n = Number(value);
+    if (value === null || value === undefined || value === '' || !Number.isFinite(n)) return null;
+    return Math.min(max, Math.max(0, n));
+  }
+  function intOrNull(value, max) {
+    const n = finiteOrNull(value, max);
+    return n == null ? null : Math.round(n);
+  }
+  function dateOrNull(value) {
+    if (typeof value !== 'string' && typeof value !== 'number') return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+    if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+  }
+  function jsonList(value) {
+    return JSON.stringify(Array.isArray(value) ? value.slice(0, 50) : []);
   }
 
   // Resolve the media identity from an add/list payload. Supports games (IGDB),
@@ -95,7 +130,8 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
         err.status = 400;
         throw err;
       }
-      if (!mediaData?.name) {
+      const name = cleanText(mediaData && mediaData.name, 255);
+      if (!name) {
         const err = new Error('Title is required');
         err.status = 400;
         throw err;
@@ -104,7 +140,7 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
       const existing = await db('games').where({ game_id: media.ref }).first();
       if (existing) return existing.id;
 
-      const slug = generateSlug(mediaData.name) || media.ref;
+      const slug = (generateSlug(name) || media.ref).slice(0, 200);
       const payload = {
         game_id:          media.ref,
         igdb_id:          media.provider === 'igdb' ? media.external_id : null,
@@ -112,20 +148,20 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
         provider:         media.provider,
         provider_id:      String(media.external_id),
         media_type:       media.media_type,
-        name:             mediaData.name,
+        name,
         slug,
-        description:      mediaData.description       || null,
-        background_image: mediaData.background_image  || null,
-        rating:           mediaData.rating            || null,
-        metacritic_score: mediaData.metacritic_score  || null,
-        released:         mediaData.released          || null,
-        episode_count:    (mediaData.number_of_episodes != null ? mediaData.number_of_episodes
-                            : (mediaData.episode_count != null ? mediaData.episode_count : null)),
-        playtime:         mediaData.playtime          || 0,
-        genres:           JSON.stringify(mediaData.genres     || []),
-        platforms:        JSON.stringify(mediaData.platforms  || []),
-        publishers:       JSON.stringify(mediaData.publishers || []),
-        developers:       JSON.stringify(mediaData.developers || []),
+        description:      cleanText(mediaData.description, 10000),
+        background_image: cleanImageUrl(mediaData.background_image),
+        rating:           finiteOrNull(mediaData.rating, 99.99) || null,
+        metacritic_score: intOrNull(mediaData.metacritic_score, 100) || null,
+        released:         dateOrNull(mediaData.released),
+        episode_count:    intOrNull(mediaData.number_of_episodes != null ? mediaData.number_of_episodes
+                            : mediaData.episode_count, 100000),
+        playtime:         intOrNull(mediaData.playtime, 1000000) || 0,
+        genres:           jsonList(mediaData.genres),
+        platforms:        jsonList(mediaData.platforms),
+        publishers:       jsonList(mediaData.publishers),
+        developers:       jsonList(mediaData.developers),
       };
 
       try {
@@ -228,7 +264,10 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
 
   router.post('/games', verifyToken, checkBanned, async (req, res) => {
     try {
-      const { game_id, game_data, status, score, notes, progress, progress_hours } = req.body;
+      const { game_id, game_data, status, score, notes, progress, progress_hours } = req.body || {};
+      const invalid = entryError(status, score);
+      if (invalid) return res.status(400).json({ error: invalid });
+      if (!game_id && !game_data) return res.status(400).json({ error: 'game_id or game_data is required' });
       let dbGameId;
 
       if (game_data) {
@@ -244,7 +283,8 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
         .first();
       if (existing) return res.status(400).json({ error: 'Game already in your list', game_id: dbGameId });
 
-      const folded = await foldIntoOwnedSeason(req.userId, dbGameId, { status, score });
+      const cleanScore = parseScore(score).value;
+      const folded = await foldIntoOwnedSeason(req.userId, dbGameId, { status, score: cleanScore });
       if (folded) {
         return res.status(200).json({
           message: `Saved as season ${folded.season_number} of ${folded.parent_name}, already in your library.`,
@@ -260,7 +300,7 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
         user_id: req.userId,
         game_id: dbGameId,
         status:  status || 'plan_to_play',
-        score:   score  || null,
+        score:   cleanScore,
         notes:   cleanNote(notes),
         progress: episodeProgress,
         progress_hours: hourProgress
@@ -296,7 +336,7 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
   router.get('/games', verifyToken, checkBanned, async (req, res) => {
     try {
       const { status, sort = 'added_date', order = 'desc', media_type } = req.query;
-      const sortOrder = order.toLowerCase() === 'asc' ? 'asc' : 'desc';
+      const sortOrder = String(order).toLowerCase() === 'asc' ? 'asc' : 'desc';
 
       let query = db('user_game_lists')
         .join('games', 'user_game_lists.game_id', 'games.id')
@@ -359,7 +399,9 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
 
   router.put('/games/:gameId', verifyToken, checkBanned, async (req, res) => {
     try {
-      const { status, score, progress, notes } = req.body;
+      const { status, score, progress, notes } = req.body || {};
+      if (status !== undefined && !isStatus(status)) return res.status(400).json({ error: STATUS_ERROR });
+      if (!parseScore(score).ok) return res.status(400).json({ error: SCORE_ERROR });
       const userGame = await db('user_game_lists')
         .where({ user_id: req.userId, game_id: req.params.gameId })
         .first();
@@ -367,7 +409,7 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
 
       const update = {
         status:     status !== undefined ? status : userGame.status,
-        score:      score  !== undefined ? score  : userGame.score,
+        score:      score  !== undefined ? parseScore(score).value : userGame.score,
         updated_at: db.fn.now()
       };
       if (notes !== undefined) update.notes = cleanNote(notes);
@@ -481,8 +523,18 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
     try {
       const list = await db('custom_lists').where({ id: req.params.listId }).first();
       if (!list) return res.status(404).json({ error: 'List not found' });
-      if (list.user_id !== req.userId && !list.is_public)
-        return res.status(403).json({ error: 'This list is private' });
+      if (list.user_id !== req.userId) {
+        if (!list.is_public) return res.status(403).json({ error: 'This list is private' });
+        // A public list still belongs to its owner's account: a private or
+        // banned account's lists are not visible to people who cannot see it.
+        const owner = await db('users').where({ id: list.user_id }).first('is_private', 'is_banned');
+        if (!owner || owner.is_banned) return res.status(404).json({ error: 'List not found' });
+        if (owner.is_private) {
+          const follows = await db('user_follows')
+            .where({ follower_id: req.userId, following_id: list.user_id }).first();
+          if (!follows) return res.status(403).json({ error: 'This list is private' });
+        }
+      }
 
       const games = await db('custom_list_games')
         .join('games', 'custom_list_games.game_id', 'games.id')
@@ -528,10 +580,13 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
 
   router.post('/lists', verifyToken, checkBanned, async (req, res) => {
     try {
-      const { name, description, cover_color, is_public } = req.body;
-      if (!name || !name.trim()) return res.status(400).json({ error: 'List name is required' });
+      const { name, description, cover_color, is_public } = req.body || {};
+      if (typeof name !== 'string' || !name.trim()) return res.status(400).json({ error: 'List name is required' });
       if (name.trim().length > 100) return res.status(400).json({ error: 'List name must be 100 characters or less' });
-      const category = ['movie', 'series', 'anime', 'game'].includes(req.body.category) ? req.body.category : null;
+      if (cover_color !== undefined && cover_color !== null && !isHexColor(cover_color)) {
+        return res.status(400).json({ error: 'Cover color must be a hex color like #3a7bd5' });
+      }
+      const category = CATEGORIES.includes(req.body.category) ? req.body.category : null;
 
       const countResult = await db('custom_lists')
         .where({ user_id: req.userId })
@@ -545,7 +600,7 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
         user_id:     req.userId,
         name:        name.trim(),
         slug,
-        description: description ? description.trim() : null,
+        description: cleanText(description, LIST_DESCRIPTION_MAX),
         cover_color: cover_color || '#3a7bd5',
         is_public:   is_public !== undefined ? Boolean(is_public) : true,
         category
@@ -567,19 +622,26 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
         .first();
       if (!list) return res.status(404).json({ error: 'List not found' });
 
-      const { name, description, cover_color, is_public } = req.body;
+      const { name, description, cover_color, is_public } = req.body || {};
       const updates = {};
 
       if (name !== undefined) {
-        if (!name.trim()) return res.status(400).json({ error: 'List name cannot be empty' });
+        if (typeof name !== 'string' || !name.trim()) return res.status(400).json({ error: 'List name cannot be empty' });
         if (name.trim().length > 100) return res.status(400).json({ error: 'List name must be 100 characters or less' });
         updates.name = name.trim();
         updates.slug = await getUniqueListSlug(req.userId, name.trim(), list.id);
       }
-      if (description !== undefined) updates.description = description ? description.trim() : null;
-      if (cover_color  !== undefined) updates.cover_color = cover_color;
+      if (description !== undefined) updates.description = cleanText(description, LIST_DESCRIPTION_MAX);
+      if (cover_color  !== undefined) {
+        if (cover_color !== null && !isHexColor(cover_color)) {
+          return res.status(400).json({ error: 'Cover color must be a hex color like #3a7bd5' });
+        }
+        updates.cover_color = cover_color || '#3a7bd5';
+      }
       if (is_public    !== undefined) updates.is_public   = Boolean(is_public);
-      if (req.body.category !== undefined) updates.category = ['movie', 'series', 'anime', 'game'].includes(req.body.category) ? req.body.category : null;
+      if (req.body.category !== undefined) updates.category = CATEGORIES.includes(req.body.category) ? req.body.category : null;
+      if (!Object.keys(updates).length) return res.json({ list });
+      updates.updated_at = db.fn.now();
 
       await db('custom_lists').where({ id: list.id }).update(updates);
       const updated = await db('custom_lists').where({ id: list.id }).first();
@@ -610,16 +672,11 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
         .first();
       if (!list) return res.status(404).json({ error: 'List not found' });
 
-      const { game_id, game_data, note, status, score } = req.body;
+      const { game_id, game_data, note, status, score } = req.body || {};
       if (!game_id && !game_data) return res.status(400).json({ error: 'game_id or game_data is required' });
 
-      if (score !== undefined && score !== null && (score < 0 || score > 10)) {
-        return res.status(400).json({ error: 'Score must be between 0 and 10' });
-      }
-      const validStatuses = ['playing', 'completed', 'plan_to_play', 'on_hold', 'dropped'];
-      if (status && !validStatuses.includes(status)) {
-        return res.status(400).json({ error: 'Invalid status value' });
-      }
+      const invalid = entryError(status, score);
+      if (invalid) return res.status(400).json({ error: invalid });
 
       let dbGameId;
       if (game_data) {
@@ -649,7 +706,7 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
         note:     cleanNote(note),
         position,
         status:   status || null,
-        score:    score  || null
+        score:    parseScore(score).value
       });
 
       res.status(201).json({ message: 'Game added to list', game_id: dbGameId });
@@ -666,21 +723,16 @@ module.exports = (db, verifyToken, checkBanned, deps = {}) => {
         .first();
       if (!list) return res.status(404).json({ error: 'List not found' });
 
-      const { note, status, score } = req.body;
+      const { note, status, score } = req.body || {};
 
-      if (score !== undefined && score !== null && (score < 0 || score > 10)) {
-        return res.status(400).json({ error: 'Score must be between 0 and 10' });
-      }
-
-      const validStatuses = ['playing', 'completed', 'plan_to_play', 'on_hold', 'dropped'];
-      if (status && !validStatuses.includes(status)) {
-        return res.status(400).json({ error: 'Invalid status value' });
-      }
+      const invalid = entryError(status, score);
+      if (invalid) return res.status(400).json({ error: invalid });
 
       const updateData = {};
       if (note   !== undefined) updateData.note   = cleanNote(note);
       if (status !== undefined) updateData.status = status || null;
-      if (score  !== undefined) updateData.score  = score  || null;
+      if (score  !== undefined) updateData.score  = parseScore(score).value;
+      if (!Object.keys(updateData).length) return res.status(400).json({ error: 'Nothing to update' });
 
       const updated = await db('custom_list_games')
         .where({ list_id: list.id, game_id: req.params.gameId })

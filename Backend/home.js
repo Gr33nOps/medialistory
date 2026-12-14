@@ -1,6 +1,15 @@
 const { Router } = require('./http/router');
 const { clientError } = require('./errors');
 const { isValidMediaType } = require('./tmdbUtils');
+const { intParam, escapeLike } = require('./validation');
+
+const MAX_PAGE = 100;
+
+// Query values arrive as strings, or arrays when a key repeats; only a single
+// string is used as a filter.
+function str(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
 
 // Metadata lives in JSON columns on `games` (the source of truth for every media
 // type). These helpers keep the public response shape stable while reading JSON.
@@ -28,27 +37,24 @@ module.exports = (db) => {
 
   router.get('/games', async (req, res) => {
     try {
-      const {
-        search,
-        releaseYear,
-        publisher,
-        developer,
-        platform,
-        genre,
-        media_type,
-        limit = 20,
-        offset = 0,
-        sort = 'rating',
-        order = 'desc'
-      } = req.query;
+      const search = str(req.query.search);
+      const publisher = str(req.query.publisher);
+      const developer = str(req.query.developer);
+      const platform = str(req.query.platform);
+      const genre = str(req.query.genre);
+      const media_type = str(req.query.media_type);
+      const sort = str(req.query.sort) || 'rating';
+      const order = str(req.query.order) || 'desc';
+      const releaseYear = /^\d{4}$/.test(str(req.query.releaseYear)) ? Number(req.query.releaseYear) : null;
+      const like = (v) => `%${escapeLike(v)}%`;
 
       const applyFilters = (q) => {
-        if (search)      q = q.where('games.name', 'ilike', `%${search}%`);
+        if (search)      q = q.where('games.name', 'ilike', like(search));
         if (releaseYear) q = q.whereRaw('EXTRACT(YEAR FROM games.released) = ?', [releaseYear]);
-        if (publisher)   q = q.whereRaw(`games.publishers::text ILIKE ?`, [`%${publisher}%`]);
-        if (developer)   q = q.whereRaw(`games.developers::text ILIKE ?`, [`%${developer}%`]);
-        if (platform)    q = q.whereRaw(`games.platforms::text ILIKE ?`, [`%${platform}%`]);
-        if (genre)       q = q.whereRaw(`games.genres::text ILIKE ?`, [`%${genre}%`]);
+        if (publisher)   q = q.whereRaw(`games.publishers::text ILIKE ?`, [like(publisher)]);
+        if (developer)   q = q.whereRaw(`games.developers::text ILIKE ?`, [like(developer)]);
+        if (platform)    q = q.whereRaw(`games.platforms::text ILIKE ?`, [like(platform)]);
+        if (genre)       q = q.whereRaw(`games.genres::text ILIKE ?`, [like(genre)]);
         if (media_type && isValidMediaType(media_type)) q = q.where('games.media_type', media_type);
         return q;
       };
@@ -86,9 +92,11 @@ module.exports = (db) => {
           break;
       }
 
-      const parsedLimit  = parseInt(limit);
-      const parsedOffset = parseInt(offset);
-      if (parsedLimit > 0) query = query.limit(parsedLimit).offset(parsedOffset);
+      // Always paged: this route is public, and limit=0 used to return the
+      // whole catalog in one response.
+      const parsedLimit  = intParam(req.query.limit, { min: 1, max: MAX_PAGE, fallback: 20 });
+      const parsedOffset = intParam(req.query.offset, { min: 0, max: 1e6, fallback: 0 });
+      query = query.limit(parsedLimit).offset(parsedOffset);
 
       const countQuery = applyFilters(db('games')).count('games.id as total');
 
@@ -106,7 +114,7 @@ module.exports = (db) => {
       res.json({
         games,
         total,
-        hasMore: parsedLimit > 0 && (parsedOffset + parsedLimit) < total
+        hasMore: (parsedOffset + parsedLimit) < total
       });
     } catch (error) {
       console.error('Games API Error:', error);
@@ -116,6 +124,7 @@ module.exports = (db) => {
 
   router.get('/games/:id', async (req, res) => {
     try {
+      if (!/^\d{1,18}$/.test(String(req.params.id))) return res.status(404).json({ error: 'Game not found' });
       const game = await db('games')
         .where({ id: req.params.id })
         .select(

@@ -2,6 +2,7 @@ const { Router } = require('./http/router');
 const avatars = require('./avatars');
 const { syncUserFlags } = require('./userRoles');
 const { clientError } = require('./errors');
+const { intParam, escapeLike } = require('./validation');
 
 module.exports = (db, verifyToken, verifyModerator, verifyAdmin, logModeratorActivity) => {
   const router = Router();
@@ -9,37 +10,29 @@ module.exports = (db, verifyToken, verifyModerator, verifyAdmin, logModeratorAct
 
   router.get('/users', verifyToken, verifyAdmin, async (req, res) => {
     try {
-      const { search, limit = 100, offset = 0 } = req.query;
+      const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+      const limit = intParam(req.query.limit, { min: 1, max: 200, fallback: 100 });
+      const offset = intParam(req.query.offset, { min: 0, max: 1e6, fallback: 0 });
+      const applySearch = (q) => (search ? q.where(function () {
+        const term = `%${escapeLike(search)}%`;
+        this.where('username', 'ilike', term)
+          .orWhere('email', 'ilike', term)
+          .orWhere('display_name', 'ilike', term);
+      }) : q);
 
-      let query = db('users').select(
+      const query = applySearch(db('users').select(
         'id', 'username', 'email', 'display_name', ...avatars.columns(db, 'users'),
         'created_at', 'is_moderator', 'is_admin', 'is_banned', 'banned_at', 'ban_reason'
-      );
-
-      if (search) {
-        query = query.where(function () {
-          this.where('username', 'ilike', `%${search}%`)
-            .orWhere('email', 'ilike', `%${search}%`)
-            .orWhere('display_name', 'ilike', `%${search}%`);
-        });
-      }
+      ));
 
       // An admin list of up to 100 people used to carry 100 inlined avatar data
       // URIs. Same treatment as everywhere else; see avatars.js.
       const users = avatars.decorateAll(req, await query
         .orderBy('created_at', 'desc')
-        .limit(parseInt(limit, 10))
-        .offset(parseInt(offset, 10)));
+        .limit(limit)
+        .offset(offset));
 
-      const countQuery = db('users');
-      if (search) {
-        countQuery.where(function () {
-          this.where('username', 'ilike', `%${search}%`)
-            .orWhere('email', 'ilike', `%${search}%`)
-            .orWhere('display_name', 'ilike', `%${search}%`);
-        });
-      }
-      const countResult = await countQuery.count('id as total').first();
+      const countResult = await applySearch(db('users')).count('id as total').first();
 
       res.json({
         users,
@@ -54,7 +47,7 @@ module.exports = (db, verifyToken, verifyModerator, verifyAdmin, logModeratorAct
   router.put('/users/:id/ban', verifyToken, verifyAdmin, async (req, res) => {
     try {
       const userId = req.params.id;
-      const { reason } = req.body;
+      const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : '';
 
       if (userId === req.userId) {
         return res.status(400).json({ error: 'Cannot ban yourself' });
@@ -234,15 +227,17 @@ module.exports = (db, verifyToken, verifyModerator, verifyAdmin, logModeratorAct
 
   router.get('/activity', verifyToken, verifyAdmin, async (req, res) => {
     try {
-      const { limit = 50, offset = 0, action_type } = req.query;
+      const { action_type } = req.query;
+      const limit = intParam(req.query.limit, { min: 1, max: 200, fallback: 50 });
+      const offset = intParam(req.query.offset, { min: 0, max: 1e6, fallback: 0 });
 
       let query = db('moderator_activity')
         .select('moderator_activity.*')
         .orderBy('moderator_activity.created_at', 'desc')
-        .limit(parseInt(limit))
-        .offset(parseInt(offset));
+        .limit(limit)
+        .offset(offset);
 
-      if (action_type) query = query.where('moderator_activity.action_type', action_type);
+      if (typeof action_type === 'string' && action_type) query = query.where('moderator_activity.action_type', action_type);
 
       const activities = await query;
 

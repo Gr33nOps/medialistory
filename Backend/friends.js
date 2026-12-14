@@ -2,6 +2,7 @@ const { Router } = require('./http/router');
 const taste = require('./taste');
 const avatars = require('./avatars');
 const { clientError } = require('./errors');
+const { escapeLike } = require('./validation');
 
 module.exports = (db, verifyToken, checkBanned) => {
   const router = Router();
@@ -36,9 +37,9 @@ module.exports = (db, verifyToken, checkBanned) => {
 
   router.get('/users/search', verifyToken, checkBanned, async (req, res) => {
     try {
-      const { query } = req.query;
-      if (!query || query.trim().length < 2) return res.json({ users: [] });
-      const searchTerm = `%${query.trim().toLowerCase()}%`;
+      const query = typeof req.query.query === 'string' ? req.query.query.trim().slice(0, 100) : '';
+      if (query.length < 2) return res.json({ users: [] });
+      const searchTerm = `%${escapeLike(query.toLowerCase())}%`;
 
       const rows = await db('users')
         .where('is_banned', false)
@@ -222,7 +223,7 @@ module.exports = (db, verifyToken, checkBanned) => {
         .where('u.is_banned', false)
         .orderBy('f.created_at', 'desc')
         .select('u.id', 'u.username', 'u.display_name', 'u.is_private', 'f.created_at as followed_since', ...avatars.columns(db, 'u'));
-      res.json({ following: rows.map(row => mapDbUser(row, { followed_since: row.followed_since, relationship: 'following' })) });
+      res.json({ following: rows.map(row => mapDbUser(row, { followed_since: row.followed_since, relationship: 'following' }, req)) });
     } catch (error) {
       console.error('Get following error:', error);
       return clientError(res, 400, 'Request failed', error);
@@ -253,7 +254,7 @@ module.exports = (db, verifyToken, checkBanned) => {
         .where('u.is_banned', false)
         .orderBy('r.created_at', 'desc')
         .select('u.id', 'u.username', 'u.display_name', 'u.is_private', 'r.created_at as requested_at', ...avatars.columns(db, 'u'));
-      res.json({ requests: rows.map(row => mapDbUser(row, { requested_at: row.requested_at })) });
+      res.json({ requests: rows.map(row => mapDbUser(row, { requested_at: row.requested_at }, req)) });
     } catch (error) {
       console.error('Get follow requests error:', error);
       return clientError(res, 400, 'Request failed', error);
@@ -310,6 +311,11 @@ module.exports = (db, verifyToken, checkBanned) => {
       const reqRow = await db('user_follow_requests')
         .where({ requester_id: requesterId, target_id: req.userId }).first();
       if (!reqRow) return res.status(404).json({ error: 'Request not found' });
+      const requester = await db('users').where({ id: requesterId }).first('is_banned');
+      if (!requester || requester.is_banned) {
+        await db('user_follow_requests').where({ id: reqRow.id }).delete();
+        return res.status(404).json({ error: 'Request not found' });
+      }
       await db('user_follows')
         .insert({ follower_id: requesterId, following_id: req.userId })
         .onConflict(['follower_id', 'following_id']).ignore();

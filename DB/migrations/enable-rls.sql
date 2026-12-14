@@ -21,3 +21,11 @@ ALTER TABLE public.custom_list_games  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_follows       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ban_history        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.moderator_activity ENABLE ROW LEVEL SECURITY;
+
+-- Tables added by later migrations. IF EXISTS so this file still runs on a
+-- database where one of those migrations has not been applied yet.
+ALTER TABLE IF EXISTS public.user_follow_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.user_top_media       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.media_seasons        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.user_season_entries  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.media_external_ids   ENABLE ROW LEVEL SECURITY;

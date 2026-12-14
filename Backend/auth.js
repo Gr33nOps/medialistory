@@ -370,17 +370,23 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
 
   router.post('/register', async (req, res) => {
     try {
-      const { username, email, display_name, password } = req.body;
-      if (!username || !email || !password) {
+      const { username, email, display_name, password } = req.body || {};
+      if (typeof username !== 'string' || typeof email !== 'string' || typeof password !== 'string' ||
+          !username || !email || !password) {
         return res.status(400).json({ error: 'Username, email, and password are required' });
       }
       if (password.length < 8) {
         return res.status(400).json({ error: 'Password must be at least 8 characters' });
       }
-      const cleanUsername = String(username).trim();
-      if (cleanUsername.length < 3 || cleanUsername.length > 50) {
-        return res.status(400).json({ error: 'Username must be 3-50 characters' });
+      const cleanUsername = username.trim();
+      // The same rule PUT /username enforces, so a name chosen at sign-up can
+      // always be saved again later.
+      if (!/^[a-zA-Z0-9_]{3,50}$/.test(cleanUsername)) {
+        return res.status(400).json({ error: 'Username must be 3-50 characters (letters, numbers, underscores).' });
       }
+      const cleanDisplayName = typeof display_name === 'string' && display_name.trim()
+        ? display_name.trim().slice(0, 100)
+        : cleanUsername;
       if (await isUsernameTaken(db, cleanUsername)) {
         return res.status(400).json({ error: 'Username already taken' });
       }
@@ -388,8 +394,8 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
       let identity;
       try {
         const result = await neonAuth.signUpEmail({
-          name: display_name || cleanUsername,
-          email,
+          name: cleanDisplayName,
+          email: email.trim(),
           password
         });
         identity = result.user;
@@ -404,7 +410,7 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
       try {
         dbUser = await ensureLocalUser(db, identity, {
           username: cleanUsername,
-          display_name: display_name || cleanUsername
+          display_name: cleanDisplayName
         });
       } catch (err) {
         if (isUniqueViolation(err)) {
@@ -446,8 +452,9 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
 
   router.post('/login', async (req, res) => {
     try {
-      const { emailOrUsername, password, rememberMe } = req.body;
-      if (!emailOrUsername || !password) {
+      const { password, rememberMe } = req.body || {};
+      const emailOrUsername = typeof req.body?.emailOrUsername === 'string' ? req.body.emailOrUsername.trim() : '';
+      if (!emailOrUsername || typeof password !== 'string' || !password) {
         return res.status(400).json({ error: 'Email/username and password are required' });
       }
 
@@ -473,12 +480,15 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
         console.warn('ensureLocalUser on login:', err.message);
         dbUser = await db('users').where({ id: identity.id }).first();
       }
-      if (dbUser?.is_banned) {
+      // Every other route needs the local row, so a session without one would
+      // only fail later with a less useful message.
+      if (!dbUser) return res.status(500).json({ error: 'Could not load your profile. Please try again.' });
+      if (dbUser.is_banned) {
         return res.status(403).json({ error: 'Your account has been banned.', reason: dbUser.ban_reason || null });
       }
 
-      const appToken = await issueJwt(dbUser?.id || identity.id, rememberMe);
-      sendAuthSession(res, appToken, formatUser(dbUser, identity, req), { rememberMe });
+      const appToken = await issueJwt(dbUser.id, !!rememberMe);
+      sendAuthSession(res, appToken, formatUser(dbUser, identity, req), { rememberMe: !!rememberMe });
     } catch (error) {
       return clientError(res, 500, 'Login failed', error);
     }
@@ -508,8 +518,11 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
         return res.status(401).json({ error: 'Session expired. Please sign in again.' });
       }
 
-      const token = await issueJwt(userId, true);
-      sendAuthSession(res, token, formatUser(dbUser, null, req), { rememberMe: true });
+      // Keep the lifetime the user chose at sign-in: refreshing a 7-day session
+      // must not quietly turn it into a 30-day "remember me" one.
+      const rememberMe = Number(payload.exp) - Number(payload.iat) > 7 * 24 * 60 * 60;
+      const token = await issueJwt(userId, rememberMe);
+      sendAuthSession(res, token, formatUser(dbUser, null, req), { rememberMe });
     } catch (error) {
       return clientError(res, 500, 'Session restore failed', error);
     }
@@ -538,7 +551,7 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
 
   router.post('/forgot-password', async (req, res) => {
     try {
-      const { email } = req.body;
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
       if (!email) return res.status(400).json({ error: 'Email is required' });
 
       let frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
@@ -554,9 +567,9 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
 
   router.post('/reset-password', async (req, res) => {
     try {
-      const { code, token, password } = req.body;
-      const resetToken = token || code;
-      if (!resetToken || !password) {
+      const { code, token, password } = req.body || {};
+      const resetToken = typeof token === 'string' && token ? token : (typeof code === 'string' ? code : '');
+      if (!resetToken || typeof password !== 'string' || !password) {
         return res.status(400).json({ error: 'Reset token and new password are required' });
       }
       if (password.length < 8) {

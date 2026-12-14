@@ -49,8 +49,8 @@ module.exports = (db, verifyToken, checkBanned) => {
 
   router.put('/profile', verifyToken, checkBanned, async (req, res) => {
     try {
-      const { display_name, email, avatar_url, is_private } = req.body;
-      if (!display_name || !email) {
+      const { display_name, email, avatar_url, is_private } = req.body || {};
+      if (!display_name || !email || typeof display_name !== 'string') {
         return res.status(400).json({ error: 'Display name and email are required' });
       }
 
@@ -74,7 +74,7 @@ module.exports = (db, verifyToken, checkBanned) => {
         }
       }
 
-      const { bio, accent, banner_style } = req.body;
+      const { bio, accent, banner_style } = req.body || {};
 
       const updates = {
         display_name: String(display_name).trim().slice(0, 100),
@@ -232,8 +232,9 @@ module.exports = (db, verifyToken, checkBanned) => {
 
   router.put('/password', verifyToken, checkBanned, async (req, res) => {
     try {
-      const { current_password, new_password } = req.body;
-      if (!current_password || !new_password) {
+      const { current_password, new_password } = req.body || {};
+      if (typeof current_password !== 'string' || typeof new_password !== 'string' ||
+          !current_password || !new_password) {
         return res.status(400).json({ error: 'Current and new password are required' });
       }
       if (new_password.length < 8) {
