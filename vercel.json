@@ -1,10 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node tools/stamp-assets.js",
   "outputDirectory": "Frontend",
   "cleanUrls": false,
   "trailingSlash": false,
-  "rewrites": [
-    { "source": "/", "destination": "/dashboard.html" }
+  "redirects": [
+    { "source": "/", "destination": "/dashboard.html", "permanent": false }
   ],
   "headers": [
     {
@@ -22,9 +23,23 @@
       ]
     },
     {
-      "source": "/(.*)\\.(js|css|html)",
+      "source": "/(.*)\\.(js|css)",
+      "has": [{ "type": "query", "key": "v" }],
       "headers": [
-        { "key": "Cache-Control", "value": "no-store, must-revalidate" }
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/(.*)\\.(js|css)",
+      "missing": [{ "type": "query", "key": "v" }],
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/(.*)\\.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]
     },
     {

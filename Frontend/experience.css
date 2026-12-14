@@ -284,24 +284,25 @@ a.friend-name:hover { text-decoration: underline; text-underline-offset: 4px; }
    is backwards only, so once it finishes no transform is left behind to trap
    fixed-position dialogs. (Cross-document View Transitions were tried; they
    throw on every redirect, which would flood error tracking.) */
-:where(#main-content) > :not(.navbar, .tab-panel, .modal, .update-modal, .remove-modal, .cl-modal-overlay, .cl-game-modal-overlay, [role="dialog"], .reveal-wait, .reveal-in) { animation: page-enter .5s var(--ease-spring) backwards; }
-:where(#main-content) > :nth-child(3) { animation-delay: 40ms; }
-:where(#main-content) > :nth-child(4) { animation-delay: 80ms; }
-:where(#main-content) > :nth-child(n+5) { animation-delay: 120ms; }
-@keyframes page-enter { from { opacity: 0; translate: 0 10px; } }
+:where(#main-content) > :not(.navbar, .tab-panel, .modal, .update-modal, .remove-modal, .cl-modal-overlay, .cl-game-modal-overlay, [role="dialog"], .reveal-wait, .reveal-in) { animation: page-enter .28s var(--ease-spring) backwards; }
+:where(#main-content) > :nth-child(3) { animation-delay: 20ms; }
+:where(#main-content) > :nth-child(4) { animation-delay: 40ms; }
+:where(#main-content) > :nth-child(n+5) { animation-delay: 60ms; }
+@keyframes page-enter { from { opacity: 0; translate: 0 6px; } }
 
 /* Scroll reveal. `translate` (not `transform`) so hover lifts that use
    transform keep working during and after the entrance. */
 .reveal-wait { opacity: 0; }
-.reveal-in { animation: reveal-rise var(--dur-slow) var(--ease-spring) both; animation-delay: var(--reveal-delay, 0ms); }
-@keyframes reveal-rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+.reveal-in { animation: reveal-rise var(--dur-med) var(--ease-spring) both; animation-delay: var(--reveal-delay, 0ms); }
+@keyframes reveal-rise { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
 /* The grid used to fade in as one block; cards now arrive individually. */
 html.motion-ok .games-grid { animation: none; }
 
 /* Images: hold a quiet shimmer until the file arrives, then fade it in. */
 .img-wait { opacity: 0; }
-.img-in { animation: img-fade .55s var(--ease-soft) both; }
-@keyframes img-fade { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: blur(0); } }
+/* Opacity only: animating filter: blur repaints every image on every frame. */
+.img-in { animation: img-fade .22s var(--ease-soft) both; }
+@keyframes img-fade { from { opacity: 0; } to { opacity: 1; } }
 :is(.game-image-wrapper, .dash-card-poster, .dash-upnext-poster, .detail-cast-card, .title-hero-poster-wrap):has(> .img-wait),
 .coll-item-img.img-wait {
   background: linear-gradient(100deg, var(--bg-deep) 30%, var(--surface-raised) 50%, var(--bg-deep) 70%) 0 0 / 250% 100%;
