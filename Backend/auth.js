@@ -79,16 +79,26 @@ const OAUTH_PROVIDERS = {
 //   2. The browser navigates to GET /oauth/:provider/link?ticket=..., which
 //      redeems the ticket and stores the link intent in the mgl_oauth state
 //      cookie, HMAC-signed with the server's JWT secret.
-//   3. The callback checks the signature, re-checks the account (still exists,
-//      not banned, same token version, and the session cookie if one is sent
-//      belongs to the same user) and then sets users.auth_id for that user only,
-//      and only if no other account already holds the identity.
+//   3. The callback checks the signature and re-checks the account (still
+//      exists, not banned, same token version). It does not link yet: it parks
+//      the identity under a single-use, two-minute confirmation code and sends
+//      the browser to settings.
+//   4. Settings asks "Connect Google to @username?" and, on yes, posts the code
+//      to POST /oauth/link/confirm with the session. Only there is
+//      users.auth_id written, and only if the session is the same user (and
+//      token version) that started the link, and no other account already
+//      holds the identity.
+// Step 4 is what stops a planted link: someone could start a link on their own
+// account and get another person to open its URL and sign in with Google. That
+// person's session is not the one the link was started from, so the code is
+// refused and nothing is connected.
 // users.auth_id holds one identity, so linking replaces whatever was there.
 // Password sign-in never reads auth_id (it finds the row by users.id, which is
 // the Neon Auth id), so a password account keeps its password. An account that
 // was created through one provider and links the other moves to that provider.
 const PROVIDER_LABELS = { google: 'Google', github: 'GitHub' };
 const LINK_TICKET_KIND = 'oauth-link';
+const LINK_PENDING_KIND = 'oauth-link-pending';
 
 function providerOfAuthId(authId) {
   const prefix = String(authId || '').split(':')[0];
@@ -339,9 +349,9 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
   });
 
   // Link step 3, run by the callback once the provider identity is known.
+  // Nothing is written here; see step 4 in the note at the top of this file.
   async function completeLink(req, res, provider, intent, authId, clearState) {
     const frontend = publicOrigin(req);
-    const label = PROVIDER_LABELS[provider];
     const fail = (msg) => {
       res.setHeader('Set-Cookie', clearState);
       return res.redirect(`${frontend}/profile.html?link_error=${encodeURIComponent(msg)}`);
@@ -351,31 +361,58 @@ module.exports = (db, jwt, JWT_SECRET, verifyToken, checkBanned, options = {}) =
     if (!dbUser || dbUser.is_banned || Number(dbUser.token_version || 0) !== intent.tv) {
       return fail('Your session has ended. Please sign in again.');
     }
-    // A session cookie for a different account means this browser is no
-    // longer signed in as the person who started the link.
-    const sessionToken = getTokenFromRequest(req);
-    if (sessionToken) {
-      let payload = null;
-      try { payload = await jwt.verify(sessionToken, JWT_SECRET); } catch (_) {}
-      if (payload && String(payload.userId || payload.id) !== intent.uid) {
-        return fail('You are signed in to a different account. Please try again.');
-      }
-    }
-
-    const taken = `This ${label} account is already connected to another MediaListory account.`;
+    // Checked again on confirm; asking now saves a pointless confirmation.
     const owner = await db('users').where({ auth_id: authId }).first('id');
-    if (owner && String(owner.id) !== intent.uid) return fail(taken);
-    if (!owner) {
-      try {
-        await db('users').where({ id: intent.uid }).update({ auth_id: authId, updated_at: db.fn.now() });
-      } catch (err) {
-        if (isUniqueViolation(err)) return fail(taken);
-        throw err;
-      }
-    }
+    if (owner && String(owner.id) !== intent.uid) return fail(identityTakenMessage(provider));
+
+    const code = await oauthCodes.create({
+      kind: LINK_PENDING_KIND,
+      provider,
+      userId: intent.uid,
+      tv: intent.tv,
+      authId
+    });
     res.setHeader('Set-Cookie', clearState);
-    return res.redirect(`${frontend}/profile.html?linked=${encodeURIComponent(provider)}`);
+    return res.redirect(`${frontend}/profile.html?link_pending=${encodeURIComponent(code)}&provider=${encodeURIComponent(provider)}`);
   }
+
+  function identityTakenMessage(provider) {
+    return `This ${PROVIDER_LABELS[provider]} account is already connected to another MediaListory account.`;
+  }
+
+  // Link step 4 (fetch, with the session): the person confirmed in settings.
+  router.post('/oauth/link/confirm', verifyToken, checkBanned, async (req, res) => {
+    const expired = 'This connection request has expired. Please start again from settings.';
+    try {
+      const code = String(req.body?.code || '').trim();
+      if (!code) return res.status(400).json({ error: expired });
+      const entry = await oauthCodes.consume(code).catch(() => null);
+      if (!entry || entry.kind !== LINK_PENDING_KIND || !PROVIDER_LABELS[entry.provider] ||
+          typeof entry.authId !== 'string' || !entry.authId.startsWith(`${entry.provider}:`)) {
+        return res.status(400).json({ error: expired });
+      }
+      // The session confirming must be the one that started the link.
+      if (String(entry.userId) !== String(req.userId) || Number(entry.tv) !== Number(req.tokenVersion || 0)) {
+        return res.status(403).json({ error: 'This connection request was started from a different account, so nothing was connected.' });
+      }
+
+      const owner = await db('users').where({ auth_id: entry.authId }).first('id');
+      if (owner && String(owner.id) !== String(req.userId)) {
+        return res.status(409).json({ error: identityTakenMessage(entry.provider) });
+      }
+      if (!owner) {
+        try {
+          await db('users').where({ id: req.userId }).update({ auth_id: entry.authId, updated_at: db.fn.now() });
+        } catch (err) {
+          if (isUniqueViolation(err)) return res.status(409).json({ error: identityTakenMessage(entry.provider) });
+          throw err;
+        }
+      }
+      return res.json({ linked: entry.provider });
+    } catch (error) {
+      return clientError(res, 500, 'Could not connect your account', error);
+    }
+  });
 
   // Step 2: provider redirects back here (same-origin). Exchange the code, map the
   // user, mint the app JWT, set the httpOnly cookie, and bounce to the app.

@@ -58,7 +58,8 @@ present (banned users get 403); **user** = `verifyToken` + `checkBanned`;
 | GET | `/oauth/:provider/callback` | public | Code exchange, user upsert, sets `mgl_token` cookie, mints one-time hand-off code, 302 to `FRONTEND_URL/auth.html?oauth=done&code=…` (errors: `?oauth_error=…`) |
 | POST | `/oauth/exchange` | public | `{code}` → `{token, user}`; single use, 2 min TTL |
 | POST | `/oauth/:provider/link` | user | `{ticket}`: single-use link ticket for the signed-in user, 2 min TTL |
-| GET | `/oauth/:provider/link` | ticket | Redeems `?ticket=`, sets `mgl_oauth` with a signed link intent, 302 to Google/GitHub; callback returns to `FRONTEND_URL/profile.html?linked=…` (errors: `?link_error=…`) |
+| GET | `/oauth/:provider/link` | ticket | Redeems `?ticket=`, sets `mgl_oauth` with a signed link intent, 302 to Google/GitHub; callback returns to `FRONTEND_URL/profile.html?link_pending=…&provider=…` (errors: `?link_error=…`) |
+| POST | `/oauth/link/confirm` | user | `{code}` from the callback; connects the identity only for the same user and token version that started the link |
 | GET | `/linked-accounts` | user | `{providers, linked}` |
 | POST | `/oauth/complete` | public | `{token (Neon Auth JWT), rememberMe}` → session |
 | PUT | `/username` | user | |

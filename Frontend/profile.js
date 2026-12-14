@@ -104,23 +104,54 @@ function linkToast(message, type) {
     else if (typeof notify === 'function') notify(message, type);
 }
 
-// The callback sends the browser back here with ?linked=<provider> or
-// ?link_error=<message>. Report it once, then drop it from the address bar.
+// The callback sends the browser back here with ?link_pending=<code>&provider=
+// (waiting for this account to confirm) or ?link_error=<message>. Read it once,
+// then drop it from the address bar so a reload cannot replay it.
 function readLinkResult() {
     var params = new URLSearchParams(window.location.search);
-    var linked = params.get('linked');
+    var pending = params.get('link_pending');
+    var provider = params.get('provider');
     var error = params.get('link_error');
-    if (!linked && !error) return false;
-    if (linked && LINK_PROVIDER_LABELS[linked]) {
-        linkToast(LINK_PROVIDER_LABELS[linked] + ' is now connected. You can use it to sign in.', 'success');
-    } else if (error) {
-        linkToast(error, 'error');
-    }
-    params.delete('linked');
-    params.delete('link_error');
+    if (!pending && !error) return null;
+    ['link_pending', 'provider', 'link_error', 'linked'].forEach(function (k) { params.delete(k); });
     var rest = params.toString();
     history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash);
-    return true;
+    if (error) {
+        linkToast(error, 'error');
+        return { done: true };
+    }
+    return LINK_PROVIDER_LABELS[provider] ? { pending: pending, provider: provider } : { done: true };
+}
+
+/* The provider has been signed in to, but nothing is connected until this
+   account says yes. The server only accepts the yes from the same account that
+   started the link, so a link someone else started and sent here goes nowhere. */
+async function confirmAccountLink(pending) {
+    var label = LINK_PROVIDER_LABELS[pending.provider];
+    var who = currentUser && currentUser.username ? '@' + currentUser.username : 'this account';
+    var message = 'Connect the ' + label + ' account you just signed in with to ' + who +
+        '? You will be able to sign in to ' + who + ' with ' + label + '. If you did not start this, choose Cancel.';
+    var ok = typeof confirmAction === 'function'
+        ? await confirmAction({ title: 'Connect ' + label + '?', message: message, confirmLabel: 'Connect ' + label })
+        : window.confirm(message);
+    if (!ok) {
+        linkToast('Nothing was connected.', 'info');
+        return false;
+    }
+    try {
+        var r = await linkApi('/auth/oauth/link/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: pending.pending })
+        });
+        var data = await r.json().catch(function () { return {}; });
+        if (!r.ok) throw new Error(data.error || 'Could not connect your account.');
+        linkToast(label + ' is now connected. You can use it to sign in.', 'success');
+        return true;
+    } catch (err) {
+        linkToast(err.message || 'Could not connect your account.', 'error');
+        return false;
+    }
 }
 
 async function initLinkedAccounts() {
@@ -129,6 +160,7 @@ async function initLinkedAccounts() {
     var row = document.getElementById('linkedAccountsButtons');
     if (!section || !statusEl || !row) return;
     var returned = readLinkResult();
+    if (returned && returned.pending) await confirmAccountLink(returned);
 
     var data;
     try {

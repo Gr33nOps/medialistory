@@ -115,6 +115,21 @@ function finish(router, { state, cookie }, extraCookies = '') {
   });
 }
 
+// The callback parks the identity and sends the browser to settings to confirm.
+function pendingCode(response) {
+  const location = new URL(response.headers.get('location'));
+  assert.equal(location.origin + location.pathname, 'https://app.test/profile.html');
+  assert.equal(location.searchParams.get('provider'), 'google');
+  const code = location.searchParams.get('link_pending');
+  assert.match(code || '', /^[0-9a-f]{64}$/, 'a confirmation code comes back to settings');
+  return code;
+}
+
+async function confirm(router, code, userId, tv = 0) {
+  const headers = userId ? { authorization: `Bearer ${await session(userId, tv)}` } : {};
+  return call(router, 'POST', '/oauth/link/confirm', { headers, body: { code } });
+}
+
 const passwordAccount = () => ({
   id: 'pw-user', auth_id: 'pw-user', email: 'me@example.com', username: 'me', is_banned: false, token_version: 0
 });
@@ -124,10 +139,15 @@ test('a signed-in password account connects Google and can then sign in with it'
   const router = makeRouter(rows);
 
   const done = await finish(router, await startLink(router, 'pw-user'));
-  assert.equal(done.headers.get('location'), 'https://app.test/profile.html?linked=google');
+  const code = pendingCode(done);
+  assert.equal(cookieValue(done, 'mgl_oauth'), '', 'the state cookie is cleared');
+  assert.equal(rows[0].auth_id, 'pw-user', 'nothing is connected before the account confirms');
+
+  const confirmed = await confirm(router, code, 'pw-user');
+  assert.equal(confirmed.status, 200);
+  assert.deepEqual(await confirmed.json(), { linked: 'google' });
   assert.equal(rows[0].auth_id, 'google:g-77');
   assert.equal(rows.length, 1);
-  assert.equal(cookieValue(done, 'mgl_oauth'), '', 'the state cookie is cleared');
 
   // An ordinary Google sign-in now opens this same account, even though the
   // Google email is not the account's email.
@@ -135,8 +155,8 @@ test('a signed-in password account connects Google and can then sign in with it'
   const state = new URL(signIn.headers.get('location')).searchParams.get('state');
   const back = await finish(router, { state, cookie: cookieValue(signIn, 'mgl_oauth') });
   assert.match(back.headers.get('location'), /\/auth\.html\?oauth=done&code=/);
-  const code = new URL(back.headers.get('location')).searchParams.get('code');
-  const exchanged = await call(router, 'POST', '/oauth/exchange', { body: { code } });
+  const signInCode = new URL(back.headers.get('location')).searchParams.get('code');
+  const exchanged = await call(router, 'POST', '/oauth/exchange', { body: { code: signInCode } });
   assert.equal((await exchanged.json()).user.id, 'pw-user');
 
   const status = await call(router, 'GET', '/linked-accounts', {
@@ -224,13 +244,44 @@ test('signing out everywhere during the link cancels it', async () => {
   assert.equal(rows[0].auth_id, 'pw-user');
 });
 
-test('a session cookie for a different account at the callback stops the link', async () => {
-  const rows = [passwordAccount(), { id: 'second', auth_id: 'second', email: 's@example.com', username: 's', is_banned: false, token_version: 0 }];
+test('a link someone else started cannot be confirmed by the person they send it to', async () => {
+  // The attacker starts a link on their own account and gets the victim to
+  // open it and sign in with Google. The victim's session is not the
+  // attacker's, so the confirmation is refused and nothing is connected.
+  const rows = [passwordAccount(), { id: 'attacker', auth_id: 'attacker', email: 'a@example.com', username: 'a', is_banned: false, token_version: 0 }];
   const router = makeRouter(rows);
-  const pending = await startLink(router, 'pw-user');
+  const code = pendingCode(await finish(router, await startLink(router, 'attacker')));
 
-  const done = await finish(router, pending, `; mgl_token=${await session('second')}`);
-  assert.match(decodeURIComponent(done.headers.get('location')), /signed in to a different account/);
+  const asVictim = await confirm(router, code, 'pw-user');
+  assert.equal(asVictim.status, 403);
+  assert.match((await asVictim.json()).error, /different account/);
   assert.equal(rows[0].auth_id, 'pw-user');
-  assert.equal(rows[1].auth_id, 'second');
+  assert.equal(rows[1].auth_id, 'attacker');
+
+  // The refused attempt used the code up, so the attacker cannot finish it either.
+  const asAttacker = await confirm(router, code, 'attacker');
+  assert.equal(asAttacker.status, 400);
+  assert.equal(rows[1].auth_id, 'attacker');
+});
+
+test('confirming needs the same session, a fresh code, and is never a sign-in code', async () => {
+  const rows = [passwordAccount()];
+  const router = makeRouter(rows);
+
+  let code = pendingCode(await finish(router, await startLink(router, 'pw-user')));
+  assert.equal((await confirm(router, code, null)).status, 401);
+  // The 401 came from the session check, before the code was read: still usable.
+  assert.equal((await call(router, 'POST', '/oauth/exchange', { body: { code } })).status, 400,
+    'a confirmation code is not a sign-in');
+  // ...and /oauth/exchange used it up.
+  assert.equal((await confirm(router, code, 'pw-user')).status, 400);
+  assert.equal(rows[0].auth_id, 'pw-user');
+
+  // A password change between the callback and the confirmation cancels it.
+  code = pendingCode(await finish(router, await startLink(router, 'pw-user')));
+  rows[0].token_version = 1;
+  assert.equal((await confirm(router, code, 'pw-user', 1)).status, 403);
+  assert.equal(rows[0].auth_id, 'pw-user');
+
+  assert.equal((await confirm(router, 'f'.repeat(64), 'pw-user', 1)).status, 400);
 });
