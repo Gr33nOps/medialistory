@@ -266,3 +266,155 @@ a.friend-name:hover { text-decoration: underline; text-underline-offset: 4px; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
+
+/* ══ Motion system ═══════════════════════════════════════════════════════
+   One vocabulary for every page: pages cross-fade, content rises into place
+   as it scrolls in, posters fade up from a shimmer instead of popping, and
+   menus, tabs and chips ease between states. experience.js only adds classes;
+   with JS off or reduced motion on, everything simply renders in place. */
+:root {
+  --ease-spring: cubic-bezier(.22, 1, .36, 1);
+  --ease-soft: cubic-bezier(.4, 0, .2, 1);
+  --dur-fast: .18s;
+  --dur-med: .32s;
+  --dur-slow: .6s;
+}
+
+/* Page to page: content settles in under a navbar that stays put. Fill mode
+   is backwards only, so once it finishes no transform is left behind to trap
+   fixed-position dialogs. (Cross-document View Transitions were tried; they
+   throw on every redirect, which would flood error tracking.) */
+:where(#main-content) > :not(.navbar, .tab-panel, .modal, .update-modal, .remove-modal, .cl-modal-overlay, .cl-game-modal-overlay, [role="dialog"], .reveal-wait, .reveal-in) { animation: page-enter .5s var(--ease-spring) backwards; }
+:where(#main-content) > :nth-child(3) { animation-delay: 40ms; }
+:where(#main-content) > :nth-child(4) { animation-delay: 80ms; }
+:where(#main-content) > :nth-child(n+5) { animation-delay: 120ms; }
+@keyframes page-enter { from { opacity: 0; translate: 0 10px; } }
+
+/* Scroll reveal. `translate` (not `transform`) so hover lifts that use
+   transform keep working during and after the entrance. */
+.reveal-wait { opacity: 0; }
+.reveal-in { animation: reveal-rise var(--dur-slow) var(--ease-spring) both; animation-delay: var(--reveal-delay, 0ms); }
+@keyframes reveal-rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+/* The grid used to fade in as one block; cards now arrive individually. */
+html.motion-ok .games-grid { animation: none; }
+
+/* Images: hold a quiet shimmer until the file arrives, then fade it in. */
+.img-wait { opacity: 0; }
+.img-in { animation: img-fade .55s var(--ease-soft) both; }
+@keyframes img-fade { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: blur(0); } }
+:is(.game-image-wrapper, .dash-card-poster, .dash-upnext-poster, .detail-cast-card, .title-hero-poster-wrap):has(> .img-wait),
+.coll-item-img.img-wait {
+  background: linear-gradient(100deg, var(--bg-deep) 30%, var(--surface-raised) 50%, var(--bg-deep) 70%) 0 0 / 250% 100%;
+  animation: skel-shimmer 1.4s linear infinite;
+}
+
+/* Menus and sheets drop in rather than snapping open. */
+.nav-menu.open .nav-menu-pop { animation: pop-down var(--dur-med) var(--ease-spring) both; transform-origin: top right; }
+.navbar.is-open .nav-primary { animation: pop-down var(--dur-med) var(--ease-spring) both; transform-origin: top center; }
+@keyframes pop-down { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+.nav-toggle-bar { transition: transform var(--dur-med) var(--ease-spring), opacity var(--dur-fast); }
+.navbar.is-open .nav-toggle-bar:nth-child(2) { opacity: 0; }
+.nav-menu-item { transition: background-color var(--dur-fast), color var(--dur-fast), padding-left var(--dur-med) var(--ease-spring); }
+.nav-menu-item:hover { padding-left: 16px; }
+.gsearch-box, .quick-add-panel { animation: modal-pop-in .26s var(--ease-spring) both; }
+
+/* Every selectable control eases between its states the same way. */
+.nav-tab, .nav-icon-btn, .page-tab, .status-tab, .media-tab, .pf-chip, .dash-tab, .browse-token,
+.filter-select, .search-input, .form-input, .coll-item, .friend-item, .activity-item,
+.connection-person, .pf-person, .mobile-dock a, .footer-col ul li a, .footer-bottom-links a {
+  transition-property: background-color, border-color, color, box-shadow, opacity, transform;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-soft);
+}
+.nav-tab::before { transition: transform var(--dur-med) var(--ease-spring), box-shadow var(--dur-med); }
+.nav-tab:hover::before, .nav-tab.active::before { transform: scale(1.35); }
+.media-tab:active, .pf-chip:active, .page-tab:active, .status-tab:active, .nav-tab:active, .mobile-dock a:active { transform: scale(.96); }
+.media-tab .mt-count { transition: background-color var(--dur-fast), color var(--dur-fast); }
+.mobile-dock svg { transition: transform var(--dur-med) var(--ease-spring); }
+.mobile-dock a[aria-current] svg { transform: translateY(-1px) scale(1.08); }
+.ov-bar-fill { transition: width 1s var(--ease-spring); }
+.scroller-arrow { transition: opacity var(--dur-fast), background-color var(--dur-fast), transform var(--dur-fast) var(--ease-spring); }
+.scroller-arrow:hover { transform: translateY(-50%) scale(1.08); }
+.scroller-arrow:active { transform: translateY(-50%) scale(.94); }
+.btn-primary, .btn-secondary { transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur-fast), filter var(--dur-fast); }
+
+/* Hover depth for cards that link somewhere (pointer devices only). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .game-image-wrapper, .dash-card-poster, .detail-cast-card img, .detail-similar-card img { transition: transform .35s var(--ease-spring), box-shadow .35s var(--ease-spring), border-color .2s; }
+  .dash-card:hover .dash-card-poster { transform: translateY(-4px); box-shadow: 0 14px 30px #0005; }
+  .detail-cast-card:hover img, .detail-similar-card:hover img { transform: translateY(-3px); }
+  .coll-item:hover .coll-item-img { transform: scale(1.04); }
+  .activity-item:hover, .connection-person:hover { transform: translateX(3px); }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.12); }
+  .btn-secondary:hover:not(:disabled) { border-color: var(--border); }
+  .feature-card { transition: transform .3s var(--ease-spring), border-color .2s, background-color .2s; }
+  .feature-card:hover { transform: translateY(-4px); }
+}
+
+/* ══ Consistency fixes ═══════════════════════════════════════════════════ */
+/* Footer: balanced columns instead of space-between drift, readable tokens. */
+.site-footer { border-top-color: var(--border-subtle); color: var(--text-muted); }
+.footer-inner { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 32px; }
+.footer-brand p, .footer-col ul li a, .footer-igdb-text { color: var(--text-muted); }
+.footer-col ul li a:hover, .footer-bottom-links a:hover { color: var(--text-primary); }
+.footer-bottom { border-top-color: var(--border-subtle); color: var(--text-dim); }
+.footer-bottom-links a { color: var(--text-dim); }
+@media (max-width: 760px) { .footer-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); } .footer-brand { grid-column: 1 / -1; } }
+
+/* Chips: active state is a filled tint everywhere, not just an outline. */
+.pf-chip { transition-property: background-color, border-color, color, transform; }
+.pf-chip.active { background: color-mix(in srgb, var(--pf-accent, var(--accent-light)) 14%, transparent); border-color: color-mix(in srgb, var(--pf-accent, var(--accent-light)) 55%, transparent); }
+
+/* Library score column lines up regardless of the word under the number. */
+.coll-score-badge { min-width: 68px; padding-inline: 10px; }
+
+/* Title page: comfortable measure for the synopsis; the toggle sits inline. */
+.title-page .game-detail-desc { max-width: 78ch; line-height: 1.7; }
+.title-page .desc-toggle { min-height: 0; display: inline; padding: 0; vertical-align: baseline; }
+.detail-trailer { max-width: min(1040px, 100%); }
+.detail-trailer-play { transition: transform .3s var(--ease-spring), background-color .2s; }
+.detail-trailer:hover .detail-trailer-play { transform: scale(1.1); background: rgba(0,0,0,.65); }
+
+/* Person page credit tabs reuse the library's category colours. */
+.media-tab[data-media="all"].active { background: color-mix(in srgb, var(--text-muted) 40%, var(--bg-deep)); }
+
+/* Public profile: identity row mirrors your own profile. */
+.up-content { padding-top: 0; }
+.up-identity { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 22px; margin: -52px 0 24px; position: relative; z-index: 1; }
+.up-identity .profile-avatar { width: 128px; height: 128px; border: 4px solid var(--bg-card); outline: 1px solid var(--border-subtle); }
+.up-identity-text { min-width: 0; padding-bottom: 6px; }
+.up-identity-text .eyebrow { color: var(--pf-accent); margin-bottom: 6px; }
+.up-identity-text h2 { font-family: var(--font-display); font-size: clamp(1.7rem, 3.6vw, 2.6rem); letter-spacing: -.04em; line-height: 1.1; color: var(--text-primary); overflow-wrap: anywhere; }
+.up-handle { margin-top: 6px; color: var(--text-muted); font-size: .92rem; }
+.up-handle:empty { display: none; }
+.up-identity-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 8px; }
+.up-share-feedback { color: var(--cat-series-light); font-size: .85rem; font-weight: 600; }
+.up-summary { display: flex; flex-direction: column; gap: 18px; padding-bottom: 26px; margin-bottom: 24px; border-bottom: 1px solid var(--border-subtle); }
+.up-summary .pf-bio { margin: 0; }
+#upProfileSection .pf-banner { height: 150px; }
+@media (max-width: 700px) {
+  .up-identity { grid-template-columns: minmax(0, 1fr); justify-items: start; margin-top: -44px; gap: 14px; }
+  .up-identity .profile-avatar { width: 92px; height: 92px; }
+  .up-identity-actions { width: 100%; }
+  .up-identity-actions .btn { flex: 1; }
+  #upProfileSection .pf-banner { height: 96px; }
+}
+
+/* 404 */
+.lost-page { min-height: 52vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 72px 20px 40px; }
+.lost-page h1 { font-size: clamp(1.9rem, 4.4vw, 3.1rem); letter-spacing: -.045em; line-height: 1.1; max-width: 18ch; text-wrap: balance; color: var(--text-primary); }
+.lost-sub { margin: 16px auto 28px; max-width: 48ch; color: var(--text-secondary); line-height: 1.65; }
+.lost-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.lost-reels { display: flex; gap: 10px; margin-bottom: 26px; }
+.lost-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--d); box-shadow: 0 0 18px -2px var(--d); animation: lost-bob 2.4s var(--ease-soft) infinite; }
+.lost-dot:nth-child(2) { animation-delay: .15s; }
+.lost-dot:nth-child(3) { animation-delay: .3s; }
+.lost-dot:nth-child(4) { animation-delay: .45s; }
+@keyframes lost-bob { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px); } 60% { transform: translateY(-10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-wait, .img-wait { opacity: 1 !important; }
+  .reveal-in, .img-in { animation: none !important; }
+}
+.dash-tab.active { background: var(--accent-dim); color: var(--text-primary); }
+#upTabs { margin-top: 32px; }
