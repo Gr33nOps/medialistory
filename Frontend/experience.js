@@ -133,7 +133,7 @@
     '.detail-similar-card img', '.detail-series-item img', '.title-hero-poster', '.person-portrait', '.person-shot img',
     '.pf-banner img', '.collection-cover img', '.activity-thumb', '.pc-thumb', '.pf-current-item img', '.pf-top-item img'
   ].join(',');
-  var MAX_STAGGER = 10, STEP = 55;
+  var MAX_STAGGER = 6, STEP = 30;
 
   // Stagger is counted per batch that becomes visible together, so a fresh
   // grid cascades in while a lone card scrolled into view arrives at once.
@@ -163,7 +163,7 @@
         finishReveal(el);
       });
       // Failsafe in case animationend never fires (tab hidden, element removed).
-      setTimeout(function () { finishReveal(el); }, 1800);
+      setTimeout(function () { finishReveal(el); }, 1000);
     });
   }, { rootMargin: '0px', threshold: 0.01 });
 

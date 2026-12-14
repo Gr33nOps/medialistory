@@ -5044,7 +5044,7 @@ body.imp-open { overflow: hidden; }
 /* ONE colour per context - all three blobs share a single hue so the background
    is a single-colour moving glow, never a multi-colour mix. Default/neutral
    pages (dashboard, library, following, profile, user profile) use plain grey. */
-:root { --au-1: #64748b; --au-2: #64748b; --au-3: #64748b; --aurora-blur: 72px; }
+:root { --au-1: #64748b; --au-2: #64748b; --au-3: #64748b; }
 body[data-page="movies"] { --au-1: #3b82f6; --au-2: #3b82f6; --au-3: #3b82f6; }
 body[data-page="series"] { --au-1: #10b981; --au-2: #10b981; --au-3: #10b981; }
 body[data-page="anime"]  { --au-1: #ec4899; --au-2: #ec4899; --au-3: #ec4899; }
@@ -5056,10 +5056,11 @@ body[data-page="games"]  { --au-1: #f59e0b; --au-2: #f59e0b; --au-3: #f59e0b; }
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
-    /* Screen-blend the whole layer onto the dark base so the colour reads as
-       emitted light. (The blend must live here, not on the blobs - the layer's
-       own stacking context would otherwise trap it.) */
-    mix-blend-mode: screen;
+    /* No mix-blend-mode and no filter here: a blended or blurred full-screen
+       layer that animates forever makes the browser re-composite the whole
+       page every frame, which is what made scrolling and clicking feel heavy.
+       Over the dark base, plain alpha gives the same glow. */
+    contain: layout paint;
     --aurora-mult: 0.55;               /* default = subtle (app/content pages) */
 }
 .aurora[data-i="strong"]   { --aurora-mult: 1; }
@@ -5069,14 +5070,14 @@ body[data-page="games"]  { --au-1: #f59e0b; --au-2: #f59e0b; --au-3: #f59e0b; }
 
 .aurora-blob {
     position: absolute;
-    border-radius: 50%;
-    filter: blur(var(--aurora-blur));
+    /* The soft edge is drawn by the gradient itself (painted once), not by
+       filter: blur, so the drift is a cheap transform-only animation. */
     will-change: transform;
     transition: opacity 0.6s ease;
 }
-.aurora-blob-1 { width: 46vmax; height: 46vmax; top: -14%; left: -12%;  background: var(--au-1); opacity: calc(0.85 * var(--aurora-mult)); animation: aurora-drift-1 23s ease-in-out infinite; }
-.aurora-blob-2 { width: 38vmax; height: 38vmax; top:   4%; right: -14%; background: var(--au-2); opacity: calc(0.68 * var(--aurora-mult)); animation: aurora-drift-2 31s ease-in-out infinite; }
-.aurora-blob-3 { width: 32vmax; height: 32vmax; bottom:-16%; left: 26%; background: var(--au-3); opacity: calc(0.55 * var(--aurora-mult)); animation: aurora-drift-3 19s ease-in-out infinite; }
+.aurora-blob-1 { width: 46vmax; height: 46vmax; top: -14%; left: -12%;  background: radial-gradient(closest-side, var(--au-1) 0%, var(--au-1) 35%, transparent 100%); opacity: calc(0.85 * var(--aurora-mult)); animation: aurora-drift-1 23s ease-in-out infinite; }
+.aurora-blob-2 { width: 38vmax; height: 38vmax; top:   4%; right: -14%; background: radial-gradient(closest-side, var(--au-2) 0%, var(--au-2) 35%, transparent 100%); opacity: calc(0.68 * var(--aurora-mult)); animation: aurora-drift-2 31s ease-in-out infinite; }
+.aurora-blob-3 { width: 32vmax; height: 32vmax; bottom:-16%; left: 26%; background: radial-gradient(closest-side, var(--au-3) 0%, var(--au-3) 35%, transparent 100%); opacity: calc(0.55 * var(--aurora-mult)); animation: aurora-drift-3 19s ease-in-out infinite; }
 
 @keyframes aurora-drift-1 {
     0%   { transform: translate3d(0, 0, 0); }
@@ -5102,7 +5103,6 @@ body[data-page="games"]  { --au-1: #f59e0b; --au-2: #f59e0b; --au-3: #f59e0b; }
 
 /* Mobile: recompose (not a cropped desktop) - fewer/softer, lower blur, no overflow. */
 @media (max-width: 640px) {
-    .aurora { --aurora-blur: 48px; }
     .aurora-blob-1 { width: 78vw; height: 78vw; top: -12%; left: -18%; }
     .aurora-blob-2 { width: 66vw; height: 66vw; top: 30%; right: -22%; }
     .aurora-blob-3 { display: none; }   /* two blobs is enough on a phone */

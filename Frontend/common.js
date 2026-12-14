@@ -107,9 +107,9 @@
       var S = global.Sentry;
       if (!S || typeof S.init !== 'function') return;
       var user = (typeof getStoredUser === 'function') ? getStoredUser() : null;
-      // Session Replay masks all text/inputs/media so nothing sensitive is recorded.
+      // No Session Replay: even in error-only mode it records every DOM change
+      // for the whole visit, which costs main-thread time on every page.
       var integrations = [];
-      try { if (S.replayIntegration) integrations.push(S.replayIntegration({ maskAllText: true, maskAllInputs: true, blockAllMedia: true })); } catch (_) {}
       try { if (S.browserTracingIntegration) integrations.push(S.browserTracingIntegration()); } catch (_) {}
       S.init({
         dsn: dsn,
@@ -119,8 +119,10 @@
         integrations: integrations,
         tracesSampleRate: isLocal ? 0 : 0.1,
         tracePropagationTargets: [location.origin, /\/api\//],
-        replaysSessionSampleRate: isLocal ? 0 : 0.1,
-        replaysOnErrorSampleRate: isLocal ? 0 : 1.0,
+        // Must be explicit 0: the loader otherwise fills in the project's
+        // dashboard defaults and turns replay recording back on.
+        replaysSessionSampleRate: 0,
+        replaysOnErrorSampleRate: 0,
         // Benign / expected noise we never want to page on.
         ignoreErrors: [
           'ResizeObserver loop', 'Non-Error promise rejection captured',
@@ -150,14 +152,41 @@
       var pageTag = (document.body && document.body.getAttribute('data-page')) || location.pathname;
       S.setTag('page', pageTag);
       if (user && user.id) S.setUser({ id: String(user.id) }); // id only - no email/PII
+      // Report anything that went wrong before the SDK arrived.
+      global.removeEventListener('error', queueEarly);
+      global.removeEventListener('unhandledrejection', queueEarly);
+      early.splice(0).forEach(function (e) {
+        try {
+          var err = e.type === 'unhandledrejection' ? e.reason : (e.error || e.message);
+          if (err instanceof Error) S.captureException(err);
+          else if (err) S.captureMessage(String(err), 'error');
+        } catch (_) {}
+      });
     };
 
-    var s = document.createElement('script');
-    s.async = true;
-    s.crossOrigin = 'anonymous';
-    s.src = 'https://' + cdnHost + '/' + encodeURIComponent(publicKey) + '.min.js';
-    s.setAttribute('data-lazy', 'no'); // load the SDK eagerly, not on first error
-    document.head.appendChild(s);
+    // Errors from page start are kept here until the SDK loads.
+    var early = [];
+    function queueEarly(e) { if (early.length < 20) early.push(e); }
+    global.addEventListener('error', queueEarly);
+    global.addEventListener('unhandledrejection', queueEarly);
+
+    // The SDK is ~100 KB and the project's loader settings make it download
+    // at once, so the loader itself is only added after the page has loaded
+    // and the browser is idle: it never competes with the page's own scripts,
+    // data and images. Errors before then are queued above.
+    function inject() {
+      var s = document.createElement('script');
+      s.async = true;
+      s.crossOrigin = 'anonymous';
+      s.src = 'https://' + cdnHost + '/' + encodeURIComponent(publicKey) + '.min.js';
+      document.head.appendChild(s);
+    }
+    function whenIdle() {
+      if ('requestIdleCallback' in global) global.requestIdleCallback(inject, { timeout: 4000 });
+      else setTimeout(inject, 1500);
+    }
+    if (document.readyState === 'complete') whenIdle();
+    else global.addEventListener('load', whenIdle, { once: true });
   }
 
   function apiIsCrossOrigin() {
@@ -1448,7 +1477,19 @@
       if (a.origin && a.origin !== location.origin) return;
       startTopProgress();
     }, true);
-    window.addEventListener('pageshow', function (e) { if (e.persisted) finishTopProgress(); });
+    // Pages can now come back instantly from the back/forward cache. If the
+    // user signed in or out on another page since this one was rendered, its
+    // content is for the wrong account, so load it fresh instead.
+    function accountKey() {
+      var u = getStoredUser();
+      return getToken() ? 'user:' + ((u && u.id) || '') : 'guest';
+    }
+    var accountAtRender = accountKey();
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      finishTopProgress();
+      if (accountKey() !== accountAtRender) location.reload();
+    });
   }
   global.startTopProgress = startTopProgress;
   global.finishTopProgress = finishTopProgress;
