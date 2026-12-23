@@ -9,23 +9,13 @@
     <script>try{if(localStorage.getItem('theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="experience.css">
-    <style>
-        .legal-wrap { max-width: 820px; margin: 0 auto; padding: 40px 20px 80px; }
-        .legal-wrap h1 { margin-bottom: 8px; }
-        .legal-wrap .updated { color: var(--text-muted); font-size: 14px; margin-bottom: 32px; }
-        .legal-wrap h2 { margin: 28px 0 10px; font-size: 20px; }
-        .legal-wrap p, .legal-wrap li { color: var(--text-secondary); line-height: 1.7; }
-        .legal-wrap ul { margin: 8px 0 8px 20px; }
-        .legal-wrap a { color: var(--blue); }
-        .legal-back { margin-bottom: 24px; display: inline-block; }
-    </style>
     <!-- seo:start -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="mask-icon" href="/favicon.svg" color="#3b82f6">
-    <meta name="theme-color" content="#0b1220">
+    <link rel="mask-icon" href="/favicon.svg" color="#5b9df9">
+    <meta name="theme-color" content="#1c1524">
     <link rel="canonical" href="https://medialistory.vercel.app/terms.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="MediaListory">
@@ -45,10 +35,14 @@
 <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <div id="main-content" tabindex="-1" class="container">
+        <nav class="navbar" id="appNav" data-active="" data-brand="MediaListory"></nav>
+        <header class="page-header">
+            <div class="page-header-main">
+                <h1 class="page-header-title">Terms of Service</h1>
+                <p class="page-header-sub">The rules for using MediaListory. Last updated July 2026.</p>
+            </div>
+        </header>
         <div class="legal-wrap">
-            <a href="dashboard.html" class="btn btn-secondary legal-back" id="legalBack">Back</a>
-            <h1>Terms of Service</h1>
-            <p class="updated">Last updated: July 2026</p>
 
             <p>Welcome to MediaListory. By creating an account or using this service, you agree to these Terms of Service. Please read them carefully.</p>
 
@@ -87,13 +81,5 @@
     </div>
     <script src="common.js"></script>
     <script src="experience.js"></script>
-    <script>
-        (function () {
-            var back = document.getElementById('legalBack');
-            if (!back) return;
-            if (typeof getToken === 'function' && getToken()) back.href = 'dashboard.html';
-            else back.href = 'auth.html';
-        })();
-    </script>
 </body>
 </html>

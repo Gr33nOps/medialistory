@@ -51,7 +51,8 @@
     } else if (item.rating) {
       overlay = '<span class="card-rating">★ ' + esc(Number(item.rating).toFixed(1)) + '</span>';
     }
-    return '<a class="dash-card" href="title.html?ref=' + encodeURIComponent(ref) + '" title="' + esc(item.name) + '">' +
+    var media = typeof window.mediaOf === 'function' ? window.mediaOf(ref) : '';
+    return '<a class="dash-card" data-media="' + media + '" href="title.html?ref=' + encodeURIComponent(ref) + '" title="' + esc(item.name) + '">' +
       '<div class="dash-card-poster">' +
         '<img src="' + esc(item.background_image || '/img/no-image.svg') + '" alt="' + esc(item.name) + '" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' + overlay +
       '</div>' +
@@ -88,19 +89,40 @@
     }).join('') + '</nav>';
   }
 
+  // The hero's shelf. Signed in, it holds your own most recent titles; signed
+  // out, what is popular right now. The last slot is always an invitation.
+  function shelfHtml(items) {
+    var draw = typeof window.spinesHtml === 'function' ? window.spinesHtml : null;
+    if (!draw) return '';
+    return '<div class="spine-row">' + draw(items) +
+      '<a class="spine-slot" href="' + (isGuest ? 'auth.html' : 'movies.html') + '"><span>' + (isGuest ? 'Yours next' : 'Add a title') + '</span></a></div>';
+  }
+  function fillShelf(items) {
+    var shelf = document.getElementById('dashShelf');
+    if (!shelf) return;
+    shelf.innerHTML = shelfHtml(items);
+    if (typeof window.enhanceScrollers === 'function') window.enhanceScrollers(shelf);
+  }
+  function libraryShelf() {
+    return libCache.slice()
+      .sort(function (a, b) { return new Date(b.updated_at || 0) - new Date(a.updated_at || 0); })
+      .slice(0, 40)
+      .map(function (g) { return { ref: g.media_ref, name: g.name, img: g.background_image, media: g.media_type || 'game' }; });
+  }
+
   function renderHero(weekCount, byCat) {
     var el = document.getElementById('dashHero');
     if (!el) return;
     if (isGuest) {
       el.innerHTML = '<div class="dash-hero-inner">' +
-        '<p class="eyebrow">One home for every obsession</p><h2 class="dash-hero-title">Great stories.<br>Your story.</h2>' +
-        '<p class="dash-hero-sub">Track movies, shows, anime, and games. Rate them, follow your episode progress, and keep one library.</p>' +
+        '<h2 class="dash-hero-title">Everything you’ve watched and played, on one shelf</h2>' +
+        '<p class="dash-hero-sub">Track movies, shows, anime, and games. Rate them, keep your place in a series, and see what your friends are into.</p>' +
         guestCategoriesHtml() +
         '<div class="dash-hero-cta">' +
           '<a class="btn btn-primary" href="auth.html">Create a free account</a>' +
           '<a class="btn btn-secondary" href="movies.html">Browse without an account</a>' +
         '</div>' +
-      '</div>';
+      '</div><div class="dash-shelf" id="dashShelf"></div>';
       return;
     }
     var name = (user && (user.display_name || user.username)) || 'back';
@@ -114,12 +136,12 @@
       sub = 'Pick up where you left off, or find something new below.';
     }
     el.innerHTML = '<div class="dash-hero-inner">' +
-      '<p class="eyebrow">Your next chapter starts here</p>' +
       '<h2 class="dash-hero-title">Welcome back, ' + esc(name) + '</h2>' +
       '<p class="dash-hero-sub">' + esc(sub) + '</p>' +
       (total ? catCountsHtml(byCat) : '') +
-      '<div class="dash-hero-cta"><a class="btn btn-primary" href="library.html">Open my library <span aria-hidden="true">↗</span></a></div>' +
-    '</div>';
+      '<div class="dash-hero-cta"><a class="btn btn-primary" href="library.html">Open my library</a></div>' +
+    '</div><div class="dash-shelf" id="dashShelf"></div>';
+    fillShelf(libraryShelf());
   }
   // Small public seam for the real DOM renderer used by unit tests.
   window.renderDashboardHeroForTest = renderHero;
@@ -151,7 +173,7 @@
     } else {
       infoHtml = '<div class="dash-upnext-status">In progress</div>';
     }
-    return '<div class="dash-upnext-card">' +
+    return '<div class="dash-upnext-card" data-media="' + mt + '">' +
       '<a class="dash-upnext-poster" href="title.html?ref=' + encodeURIComponent(g.media_ref) + '" title="' + esc(g.name) + '">' +
         '<img src="' + esc(g.background_image || '/img/no-image.svg') + '" alt="' + esc(g.name) + '" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' +
       '</a>' +
@@ -275,7 +297,7 @@
       ? '<div class="dash-social-panel"><h3 class="dash-social-h">People with similar taste</h3>' +
           '<div class="pf-people">' + people.map(function (u) {
             var name = u.display_name || u.username;
-            var avatar = u.avatar_url || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=96&background=475569&color=fff&bold=true');
+            var avatar = u.avatar_url || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=96&background=55426a&color=fff&bold=true');
             return '<a class="pf-person" href="userProfile.html?userId=' + encodeURIComponent(u.id) + '">' +
               '<img src="' + esc(avatar) + '" alt="" loading="lazy">' +
               '<span class="pf-person-name">' + esc(name) + '</span>' +
@@ -293,7 +315,7 @@
               ? '<img class="activity-thumb" src="' + esc(a.media.background_image) + '" alt="" loading="lazy">'
               : '<span class="activity-thumb activity-thumb-empty"></span>';
             return '<a class="activity-item" href="' + href + '">' +
-              '<img class="activity-avatar" src="' + esc(a.user.avatar_url || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=64&background=475569&color=fff&bold=true')) + '" alt="">' +
+              '<img class="activity-avatar" src="' + esc(a.user.avatar_url || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=64&background=55426a&color=fff&bold=true')) + '" alt="">' +
               '<span class="activity-text">' +
                 '<span class="activity-line"><span class="activity-user">' + esc(name) + '</span> ' + activityVerb(a) + '</span>' +
                 '<span class="activity-time">' + timeAgo(a.updated_at) + '</span>' +
@@ -340,7 +362,7 @@
     return out;
   }
 
-  function initDiscoverySection(hostId, title, bodyExtra) {
+  function initDiscoverySection(hostId, title, bodyExtra, onLoaded) {
     var host = document.getElementById(hostId);
     if (!host) return;
     var listsByCat = {};
@@ -389,11 +411,14 @@
       var anyData = CAT_ORDER.some(function (c) { return (listsByCat[c] || []).length; });
       if (!anyData) { host.innerHTML = ''; return; }
       renderRow();
+      if (onLoaded) onLoaded(interleave(CAT_ORDER.map(function (c) { return (listsByCat[c] || []).slice(0, 8); })));
     });
   }
 
   function loadTrending() {
-    initDiscoverySection('dashTrending', 'Trending now', { sort: 'popularity' });
+    initDiscoverySection('dashTrending', 'Trending now', { sort: 'popularity' }, isGuest && function (items) {
+      fillShelf(items.map(function (it) { return { ref: it.id, name: it.name, img: it.background_image }; }));
+    });
   }
 
   function loadUpcoming() {

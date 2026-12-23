@@ -890,7 +890,7 @@
     }
 
     el.innerHTML =
-      '<a class="nav-brand" href="dashboard.html">' + esc(brand) + '</a>' +
+      '<a class="nav-brand" href="dashboard.html"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="brand-text">' + esc(brand) + '</span></a>' +
       '<nav class="nav-primary" aria-label="Categories">' + primary + '</nav>' +
       '<div class="nav-right">' + utils + userArea + '</div>' +
       '<button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="appNav" aria-label="Open menu">' +
@@ -1164,7 +1164,7 @@
     f.innerHTML =
       '<div class="footer-inner">' +
         '<div class="footer-brand">' +
-          '<div class="brand-name">MediaListory</div>' +
+          '<div class="brand-name"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MediaListory</div>' +
           '<p>Track the movies, shows, anime, and games you love, discover what to enjoy next, and share your library with friends.</p>' +
         '</div>' +
         '<div class="footer-col"><h4>Browse</h4><ul>' +
@@ -1203,11 +1203,45 @@
     host.appendChild(f);
   }
 
+  // ── Spines: titles standing on a shelf ───────────────────────────────────
+  // Each title becomes a case seen side-on, coloured by category. Size comes
+  // from a hash of the name, so a title always has the same spine. Hovering or
+  // focusing one turns it to show its cover (experience.css); the cover image
+  // is only requested at that point.
+  function mediaOf(ref) {
+    ref = String(ref || '');
+    return /^igdb_/.test(ref) ? 'game' : /^tmdb_series_/.test(ref) ? 'series' : /^kitsu_/.test(ref) ? 'anime' : /^tmdb_movie_/.test(ref) ? 'movie' : '';
+  }
+  function spinesHtml(items) {
+    return items.map(function (it) {
+      var name = String(it.name || 'Untitled'), h = 7;
+      for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+      var size = name.length > 26 ? 's' : name.length > 14 ? 'm' : 'l';
+      var width = (size === 'l' ? 48 : 40) + (h % 4) * 5;
+      return '<a class="spine" data-media="' + esc(it.media || mediaOf(it.ref)) + '" data-size="' + size + '" data-v="' + ((h >>> 4) % 3) + '"' +
+        ' style="--w:' + width + 'px;--h:' + (76 + ((h >>> 7) % 6) * 4) + '%"' +
+        ' href="title.html?ref=' + encodeURIComponent(it.ref) + '"' + (it.img ? ' data-cover="' + esc(it.img) + '"' : '') + '>' +
+        '<span class="spine-text"><span>' + esc(name) + '</span></span><span class="spine-cover" aria-hidden="true"></span></a>';
+    }).join('');
+  }
+  function loadSpineCover(e) {
+    var spine = e.target && e.target.closest && e.target.closest('.spine[data-cover]');
+    if (!spine) return;
+    spine.querySelector('.spine-cover').style.backgroundImage = 'url("' + spine.dataset.cover.replace(/["\\\n]/g, encodeURIComponent) + '")';
+    spine.removeAttribute('data-cover');
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('pointerover', loadSpineCover, { passive: true });
+    document.addEventListener('focusin', loadSpineCover);
+  }
+  global.mediaOf = mediaOf;
+  global.spinesHtml = spinesHtml;
+
   // Turn a horizontal overflow row into a clean scroller: hide the scrollbar,
   // wrap it with edge fades + prev/next arrows. Idempotent; call after render.
   function enhanceScrollers(root) {
     var scope = root || document;
-    scope.querySelectorAll('.dash-scroller, .detail-cast, .detail-similar, .detail-shots, .detail-series, .person-gallery, .people-strip').forEach(function (sc) {
+    scope.querySelectorAll('.dash-scroller, .spine-row, .detail-cast, .detail-similar, .detail-shots, .detail-series, .person-gallery, .people-strip').forEach(function (sc) {
       if (sc.parentNode && sc.parentNode.classList.contains('scroller')) return;
       var wrap = document.createElement('div');
       wrap.className = 'scroller';
@@ -1494,30 +1528,6 @@
   global.startTopProgress = startTopProgress;
   global.finishTopProgress = finishTopProgress;
 
-  // ── Aurora atmosphere ──────────────────────────────────────────────────────
-  // One reusable environmental light layer behind all content (dark theme only,
-  // via CSS). Colours come from the page's category (CSS --au-* on body[data-page]);
-  // intensity is stronger on marketing/auth, moderate on the dashboard, subtle in
-  // the content-dense app - content always dominates. See ~/.claude/skills/aurora.
-  function mountAurora() {
-    if (typeof document === 'undefined' || !document.body) return;
-    if (document.querySelector('.aurora')) return;
-    var el = document.createElement('div');
-    el.className = 'aurora';
-    el.setAttribute('aria-hidden', 'true');
-    el.innerHTML =
-      '<div class="aurora-blob aurora-blob-1"></div>' +
-      '<div class="aurora-blob aurora-blob-2"></div>' +
-      '<div class="aurora-blob aurora-blob-3"></div>';
-    var path = (location.pathname || '').toLowerCase();
-    var intensity = 'subtle';
-    if (/(auth|about)\.html$/.test(path)) intensity = 'strong';      // marketing / entry
-    else if (path === '/' || /dashboard\.html$/.test(path)) intensity = 'moderate'; // home hero
-    el.setAttribute('data-i', intensity);
-    document.body.insertBefore(el, document.body.firstChild);
-  }
-  global.mountAurora = mountAurora;
-
   // ── Reduced motion: hold animated avatars on their first frame ────────────
   // An animated GIF inside an <img> cannot be paused from CSS, and avatars show
   // up in followers lists and search results where a grid of looping pictures is
@@ -1592,7 +1602,6 @@
         initDensity();
         mountTopProgress();
         mountAppNav();
-        mountAurora();
         mountPageHeader();
         mountGlobalSearch();
         mountAppFooter();
@@ -1603,7 +1612,6 @@
       initDensity();
       mountTopProgress();
       mountAppNav();
-      mountAurora();
       mountPageHeader();
       mountGlobalSearch();
       mountAppFooter();

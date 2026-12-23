@@ -69,8 +69,8 @@
       var name = p.display_name || p.username || 'Member';
       return '<a class="connection-person" href="userProfile.html?userId=' + encodeURIComponent(p.id) + '">' +
         '<span class="connection-avatar">' + (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" alt="" loading="lazy">' : esc(name.slice(0, 2).toUpperCase())) + '</span>' +
-        '<span><strong>' + esc(name) + '</strong><small>@' + esc(p.username) + '</small></span><span class="connection-arrow" aria-hidden="true">↗</span></a>';
-    }).join('') : '<div class="connection-empty"><p>' + (search ? 'No matching people. Try another name.' : 'No people here yet. Every connection starts with a shared story.') + '</p><a class="btn btn-secondary" href="friends.html">Discover people</a></div>';
+        '<span><strong>' + esc(name) + '</strong><small>@' + esc(p.username) + '</small></span></a>';
+    }).join('') : '<div class="connection-empty"><p>' + (search ? 'No matching people. Try another name.' : 'Nobody here yet.') + '</p><a class="btn btn-secondary" href="friends.html">Discover people</a></div>';
   }
   async function openConnections(kind) {
     var modal = document.getElementById('connectionsModal');
@@ -79,7 +79,7 @@
       modal.id = 'connectionsModal';
       modal.className = 'cl-modal-overlay';
       modal.innerHTML = '<div class="cl-modal-box connections-box"><button class="cl-modal-close" id="connectionsClose" aria-label="Close people list">×</button>' +
-        '<p class="eyebrow">Better together</p><h2 id="connectionsTitle"></h2>' +
+        '<h2 id="connectionsTitle"></h2>' +
         '<label class="sr-only" for="connectionsSearch">Search this list</label><input id="connectionsSearch" class="search-input" type="search" placeholder="Find someone in this list…">' +
         '<div id="connectionsResults" aria-live="polite"></div></div>';
       document.body.appendChild(modal);
@@ -92,7 +92,7 @@
     document.getElementById('connectionsTitle').textContent = kind === 'followers' ? 'Followers' : 'Following';
     document.getElementById('connectionsSearch').value = '';
     people = [];
-    results.innerHTML = '<p class="connection-empty" role="status">Finding your people…</p>';
+    results.innerHTML = '<p class="connection-empty" role="status">Loading people…</p>';
     openModal('connectionsModal');
     var userId = new URLSearchParams(location.search).get('userId');
     var endpoint = (userId && location.pathname.endsWith('userProfile.html') ? '/users/' + encodeURIComponent(userId) : '') + '/' + kind;
@@ -122,11 +122,8 @@
   document.documentElement.classList.add('motion-ok');
 
   var REVEAL = [
-    '.game-card', '.dash-card', '.dash-upnext-card', '.coll-item', '.friend-item', '.activity-item',
-    '.cl-acc-row', '.stats-dashboard',
-    '.detail-cast-card', '.detail-similar-card', '.detail-series-item', '.person-credit', '.pf-person',
-    '.pf-current-item', '.feature-card', '.trust-item', '.faq details', '.add-to-list', '.dash-social-panel',
-    '.connection-person', '.empty-state', '.private-notice'
+    '.game-card', '.dash-card',
+    '.detail-cast-card', '.detail-similar-card', '.detail-series-item'
   ].join(',');
   var FADE_IMG = [
     '.game-image', '.dash-card-poster img', '.dash-upnext-poster img', '.coll-item-img', '.detail-cast-card img',

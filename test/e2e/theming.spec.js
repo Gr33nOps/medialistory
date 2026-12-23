@@ -1,13 +1,14 @@
 // Per-category theming: each of the four category pages recolors the whole
-// page (brand text + page accent), and the page-identity header is correct.
+// page (nav tab, masthead band, page accent), and the header is correct.
 const { test, expect } = require('@playwright/test');
 
-// nav-brand color === --accent-light for the page's category (solid color).
+// The active nav tab is filled with the page's category colour, printed in ink.
+const INK = 'rgb(28, 21, 36)';
 const CATEGORY = [
-  { path: '/movies.html', page: 'movies', title: 'Movies', brand: 'rgb(96, 165, 250)' },
-  { path: '/series.html', page: 'series', title: 'Shows',  brand: 'rgb(52, 211, 153)' },
-  { path: '/anime.html',  page: 'anime',  title: 'Anime',  brand: 'rgb(244, 114, 182)' },
-  { path: '/home.html',   page: 'games',  title: 'Games',  brand: 'rgb(251, 191, 36)' },
+  { path: '/movies.html', page: 'movies', title: 'Movies', fill: 'rgb(91, 157, 249)' },
+  { path: '/series.html', page: 'series', title: 'Shows',  fill: 'rgb(52, 207, 154)' },
+  { path: '/anime.html',  page: 'anime',  title: 'Anime',  fill: 'rgb(242, 119, 177)' },
+  { path: '/home.html',   page: 'games',  title: 'Games',  fill: 'rgb(249, 185, 46)' },
 ];
 
 for (const c of CATEGORY) {
@@ -19,9 +20,10 @@ for (const c of CATEGORY) {
     const h1 = page.locator('.page-header-title');
     await expect(h1).toHaveText(c.title);
     await expect(page.locator('h1')).toHaveCount(1);
-    // brand text recolors to the category color
-    const brand = page.locator('.nav-brand');
-    await expect(brand).toHaveCSS('color', c.brand);
+    await expect(h1).toHaveCSS('color', INK);
+    const active = page.locator('.nav-tab.active');
+    await expect(active).toHaveCSS('background-color', c.fill);
+    await expect(active).toHaveCSS('color', INK);
     // the four category tabs each carry a data-cat
     await expect(page.locator('.nav-tab[data-cat]')).toHaveCount(4);
   });
@@ -29,19 +31,14 @@ for (const c of CATEGORY) {
 
 test('non-category pages stay neutral (no category color)', async ({ page }) => {
   await page.goto('/about.html');
-  // neutral accent-light === #94a3b8
-  await expect(page.locator('.nav-brand')).toHaveCSS('color', 'rgb(148, 163, 184)');
+  await expect(page.locator('.nav-tab.active')).toHaveCount(0);
+  // the neutral accent is paper (#f7eedf)
+  await expect(page.locator('.about-cta .btn-primary')).toHaveCSS('background-color', 'rgb(247, 238, 223)');
 });
 
-test('two different category pages render different brand colors', async ({ page }) => {
-  await page.goto('/movies.html');
-  const movies = await page.locator('.nav-brand').evaluate((el) => getComputedStyle(el).color);
-  await page.goto('/home.html');
-  const games = await page.locator('.nav-brand').evaluate((el) => getComputedStyle(el).color);
-  expect(movies).not.toBe(games);
-});
-
-test('page header is centered', async ({ page }) => {
+test('page header is left-aligned and the logo keeps its four colours', async ({ page }) => {
   await page.goto('/anime.html');
-  await expect(page.locator('.page-header')).toHaveCSS('text-align', 'center');
+  await expect(page.locator('.page-header')).toHaveCSS('text-align', 'left');
+  const bars = await page.locator('.nav-brand .brand-mark i').evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+  expect(bars).toEqual(CATEGORY.map((c) => c.fill));
 });

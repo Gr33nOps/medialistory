@@ -9,151 +9,13 @@
     <script>try{if(localStorage.getItem('theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="experience.css">
-    <style>
-    .cl-acc-list-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 25px 30px;
-        background: var(--bg-deep);
-        border-bottom: 1px solid var(--border);
-        gap: 12px;
-        flex-wrap: wrap;
-    }
-    .cl-acc-list-header-inputs {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        flex: 1;
-        flex-wrap: wrap;
-        min-width: 0;
-    }
-    .cl-acc-list-header-inputs .search-input {
-        flex: 1;
-        min-width: 160px;
-    }
-    .my-games-section .status-tabs,
-    .cl-acc-status-tabs {
-        display: flex;
-        gap: 0;
-        flex-wrap: wrap;
-        border-bottom: 2px solid var(--border);
-        padding: 0 30px;
-        background: var(--bg-deep);
-        margin: 0;
-    }
-    .my-games-section .status-tab,
-    .cl-acc-status-tabs .status-tab {
-        padding: 14px 20px;
-        font-size: 14px;
-        font-weight: 500;
-        background: transparent;
-        border: none;
-        border-bottom: 3px solid transparent;
-        margin-bottom: -2px;
-        color: var(--text-muted);
-        cursor: pointer;
-        transition: var(--transition);
-    }
-    .my-games-section .status-tab:hover,
-    .cl-acc-status-tabs .status-tab:hover {
-        color: var(--text-primary);
-        background: var(--accent-dim);
-    }
-    .my-games-section .status-tab.active,
-    .cl-acc-status-tabs .status-tab.active {
-        color: var(--accent-light);
-        border-bottom-color: var(--accent-light);
-        background: var(--accent-dim);
-    }
-    .coll-item.list-item,
-    .coll-item.cl-list-item {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        padding: 16px 30px;
-        border-bottom: 1px solid var(--border-subtle);
-        transition: var(--transition-fast);
-        cursor: pointer;
-    }
-    .coll-item.list-item:last-child,
-    .coll-item.cl-list-item:last-child { border-bottom: none; }
-    .coll-item.list-item:hover,
-    .coll-item.cl-list-item:hover { background: var(--accent-dim); }
-    .coll-item.list-item .coll-item-img,
-    .coll-item.cl-list-item .coll-item-img {
-        width: 64px;
-        height: 64px;
-        object-fit: cover;
-        border-radius: var(--radius-md);
-        border: 1px solid var(--border);
-        flex-shrink: 0;
-        background: var(--bg-deep);
-    }
-    .coll-item.list-item .coll-item-body,
-    .coll-item.cl-list-item .coll-item-body {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        min-width: 0;
-    }
-    .coll-item.list-item .coll-item-main,
-    .coll-item.cl-list-item .coll-item-main { flex: 1; min-width: 0; }
-    .coll-item.list-item .coll-item-name,
-    .coll-item.cl-list-item .coll-item-name {
-        font-size: 1rem;
-        font-weight: 700;
-        color: var(--text-primary);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        margin-bottom: 6px;
-    }
-    .coll-item.list-item .coll-item-meta,
-    .coll-item.cl-list-item .coll-item-meta {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 0.82rem;
-        color: var(--text-muted);
-    }
-    .coll-item.list-item .coll-item-right,
-    .coll-item.cl-list-item .coll-item-right {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-shrink: 0;
-    }
-    .coll-item.list-item .coll-score-badge,
-    .coll-item.cl-list-item .coll-score-badge {
-        font-size: 1.1rem;
-        font-weight: 700;
-        color: var(--accent-light);
-        background: var(--accent-dim);
-        border: 1px solid var(--accent-border);
-        border-radius: var(--radius-md);
-        padding: 6px 14px;
-        min-width: 48px;
-        text-align: center;
-    }
-    @media (max-width: 768px) {
-        .cl-acc-list-header {
-            flex-direction: column;
-            align-items: flex-start;
-            padding: 16px 20px;
-        }
-        .cl-acc-list-header-inputs { width: 100%; }
-    }
-    </style>
     <!-- seo:start -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="mask-icon" href="/favicon.svg" color="#3b82f6">
-    <meta name="theme-color" content="#0b1220">
+    <link rel="mask-icon" href="/favicon.svg" color="#5b9df9">
+    <meta name="theme-color" content="#1c1524">
     <!-- seo:end -->
 </head>
 <body>
@@ -165,14 +27,13 @@
 
         <div class="profile-section" id="upProfileSection">
             <div class="pf-banner" id="upBanner" aria-hidden="true"></div>
-            <div class="profile-content up-content">
+            <div class="profile-content up-content member-card">
                 <div class="up-identity">
                     <div class="profile-avatar">
                         <img id="userAvatar" src="" alt="Profile Avatar"
-                             onerror="this.src='https://ui-avatars.com/api/?name=User&size=200&background=3b82f6&color=fff&bold=true'">
+                             onerror="this.src='https://ui-avatars.com/api/?name=User&size=200&background=55426a&color=fff&bold=true'">
                     </div>
                     <div class="up-identity-text">
-                        <p class="eyebrow">Member profile</p>
                         <h2 id="profileTitle">User Profile</h2>
                         <p class="up-handle" id="upHandle"></p>
                     </div>

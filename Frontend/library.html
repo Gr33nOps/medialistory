@@ -9,7 +9,7 @@
     <script>try{if(localStorage.getItem('theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="experience.css">
     <style>
@@ -18,14 +18,14 @@
     </style>
     <!-- seo:start -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="mask-icon" href="/favicon.svg" color="#3b82f6">
-    <meta name="theme-color" content="#0b1220">
+    <link rel="mask-icon" href="/favicon.svg" color="#5b9df9">
+    <meta name="theme-color" content="#1c1524">
     <!-- seo:end -->
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <div id="main-content" tabindex="-1" class="container">
-        <nav class="navbar" id="appNav" data-active="list" data-brand="MediaListory" data-page-title="My Library" data-page-sub="Every story you save. Every world you return to."></nav>
+        <nav class="navbar" id="appNav" data-active="list" data-brand="MediaListory" data-page-title="My Library" data-page-sub="Everything you've saved, with your scores, notes, and progress."></nav>
         <h1 class="sr-only">My library</h1>
 
         <div class="page-tabs" role="tablist" aria-label="Library sections">
@@ -33,7 +33,6 @@
             <button type="button" class="page-tab" role="tab" id="tabBtnLists" data-tab="lists" aria-controls="tab-lists" aria-selected="false" tabindex="-1">My Collections</button>
         </div>
 
-        <p class="library-guide">Your <strong>Library</strong> tracks your titles and progress. <strong>Collections</strong> bring your favourites together in lists.</p>
         <div class="media-tabs" role="tablist" aria-label="Filter by category">
             <button class="media-tab active" data-media="all" role="tab" aria-selected="true">All</button>
             <button class="media-tab" data-media="movie" role="tab" aria-selected="false">Movies</button>
@@ -48,18 +47,12 @@
                 <h2 class="stats-title" id="overviewTitle">By category</h2>
                 <div class="overview-split">
                     <div class="overview-bars" id="overviewBars"></div>
-                    <div class="overview-pie-col">
-                        <div class="pie-chart-container">
-                            <svg class="pie-chart" viewBox="0 0 200 200" id="pieChartSvg"><circle cx="100" cy="100" r="90" fill="var(--bg-deep)" /></svg>
-                        </div>
-                        <div class="overview-total" id="overviewTotal"></div>
-                    </div>
                 </div>
             </div>
 
             <div class="my-games-section">
                 <div class="list-header">
-                    <div><p class="eyebrow">Your personal shelf</p><h2>Saved titles</h2></div>
+                    <div><h2>Saved titles</h2></div>
                     <div class="list-header-actions">
                         <label class="sr-only" for="myGamesSearch">Search your library</label>
                         <input type="text" id="myGamesSearch" class="search-input" placeholder="Search your library…" aria-label="Search your library">
@@ -141,7 +134,7 @@
 
             <div class="my-games-section">
                 <div class="list-header">
-                    <div><p class="eyebrow">Curated by you</p><h2>My Collections</h2><p class="section-hint">Bring titles together around a mood, a theme, or your next weekend.</p></div>
+                    <div><h2>My Collections</h2><p class="section-hint">Group titles into lists you can share, like "Heist night" or "Co-op with Sam".</p></div>
                     <div class="list-header-actions">
                         <button class="btn btn-primary" id="clNewListBtn">+ New collection</button>
                     </div>

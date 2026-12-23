@@ -9,13 +9,13 @@
     <script>try{if(localStorage.getItem('theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="experience.css">
     <!-- seo:start -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="mask-icon" href="/favicon.svg" color="#3b82f6">
-    <meta name="theme-color" content="#0b1220">
+    <link rel="mask-icon" href="/favicon.svg" color="#5b9df9">
+    <meta name="theme-color" content="#1c1524">
     <!-- seo:end -->
 </head>
 <body>
@@ -23,15 +23,15 @@
     <div id="main-content" tabindex="-1" class="container">
         <nav class="navbar" id="appNav" data-brand="MediaListory"></nav>
         <section class="lost-page" aria-labelledby="lostTitle">
-            <div class="lost-reels" aria-hidden="true">
-                <span class="lost-dot" style="--d: var(--cat-movie-light)"></span>
-                <span class="lost-dot" style="--d: var(--cat-series-light)"></span>
-                <span class="lost-dot" style="--d: var(--cat-anime-light)"></span>
-                <span class="lost-dot" style="--d: var(--cat-game-light)"></span>
+            <div class="lost-shelf" aria-hidden="true">
+                <span class="spine" data-media="movie" data-v="0" data-size="l" style="--w:58px;--h:92%"><span class="spine-text"><span>Movies</span></span></span>
+                <span class="spine" data-media="series" data-v="1" data-size="l" style="--w:66px;--h:80%"><span class="spine-text"><span>Shows</span></span></span>
+                <span class="lost-gap">404</span>
+                <span class="spine" data-media="anime" data-v="2" data-size="l" style="--w:54px;--h:96%"><span class="spine-text"><span>Anime</span></span></span>
+                <span class="spine" data-media="game" data-v="0" data-size="l" style="--w:62px;--h:84%"><span class="spine-text"><span>Games</span></span></span>
             </div>
-            <p class="eyebrow">Error 404</p>
-            <h1 id="lostTitle">This page wandered off the map</h1>
-            <p class="lost-sub">The link may be old, or the address has a typo. Everything you track is still right where you left it.</p>
+            <h1 id="lostTitle">That one’s not on the shelf</h1>
+            <p class="lost-sub">The link may be old, or the address has a typo. Your library is safe.</p>
             <div class="lost-actions">
                 <a class="btn btn-primary" href="/">Go home</a>
                 <a class="btn btn-secondary" href="movies.html">Browse titles</a>

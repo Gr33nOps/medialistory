@@ -263,7 +263,7 @@ function displayProfile(user) {
     var display = document.getElementById('profileDisplay');
     if (display) display.parentElement.setAttribute('data-accent', ['movie', 'series', 'anime', 'game'].includes(user.accent) ? user.accent : 'movie');
     var avatarUrl = user.avatar_url ||
-        'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.display_name || user.username) + '&size=200&background=3b82f6&color=fff&bold=true';
+        'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.display_name || user.username) + '&size=200&background=55426a&color=fff&bold=true';
 
     document.getElementById('displayAvatar').src           = avatarUrl;
     document.getElementById('editAvatarPreview').src       = avatarUrl;
@@ -369,7 +369,7 @@ function initAvatarUpload() {
     });
     if (clearBtn) clearBtn.addEventListener('click', function () {
         dataField.value = '';
-        preview.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent((currentUser && (currentUser.display_name || currentUser.username)) || 'User') + '&size=200&background=475569&color=fff&bold=true';
+        preview.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent((currentUser && (currentUser.display_name || currentUser.username)) || 'User') + '&size=200&background=55426a&color=fff&bold=true';
         clearBtn.style.display = 'none';
     });
 }
@@ -788,7 +788,7 @@ function mgShowcase(items, emptyMsg) {
     return '<div class="dash-scroller">' + items.map(function (it) {
         var ref = it.media_ref || it.ref || mgRef(it);
         var img = it.background_image || it.img || MG_FALLBACK;
-        return '<a class="dash-card" href="title.html?ref=' + encodeURIComponent(ref) + '" title="' + mgEsc(it.name) + '">' +
+        return '<a class="dash-card" data-media="' + (window.mediaOf ? window.mediaOf(ref) : '') + '" href="title.html?ref=' + encodeURIComponent(ref) + '" title="' + mgEsc(it.name) + '">' +
             '<div class="dash-card-poster"><img src="' + mgEsc(img) + '" alt="' + mgEsc(it.name) + '" loading="lazy" onerror="this.src=\'' + MG_FALLBACK + '\'"></div>' +
             '<span class="dash-card-name">' + mgEsc(it.name) + '</span>' +
         '</a>';
