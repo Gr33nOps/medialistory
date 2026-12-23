@@ -274,7 +274,7 @@ function updateMediaTabCounts() {
 }
 
 function updateStatistics(games) {
-    // The bars + pie overview is the whole-library "By category" summary, so it
+    // The shelf overview is the whole-library "By category" summary, so it
     // only belongs on the "All" tab. Inside a single category it was repeating
     // a status breakdown the tabs and rows already carry, so the collection list
     // stands on its own there instead.
@@ -287,24 +287,18 @@ function updateStatistics(games) {
 
     var all = myGamesCache || [];
     var segments = CAT_META.map(function(c) {
-        return { label: c.label, color: c.color,
+        return { key: c.key, label: c.label,
             count: all.filter(function(g) { return (g.media_type || 'game') === c.key; }).length };
     });
     var segTotal = segments.reduce(function(s, x) { return s + x.count; }, 0);
     drawBars(segments, segTotal);
-    drawPie(segments);
-
-    var totalEl = document.getElementById('overviewTotal');
-    if (totalEl) {
-        totalEl.innerHTML = '<span class="ov-total-num">' + segTotal + '</span>' +
-            '<span class="ov-total-lbl">' + (segTotal === 1 ? 'title' : 'titles') + '</span>';
-    }
 
     var titleEl = document.querySelector('.stats-title');
-    if (titleEl) titleEl.textContent = 'By category';
+    if (titleEl) titleEl.textContent = segTotal + (segTotal === 1 ? ' title' : ' titles') + ' on your shelf';
 }
 
-// Horizontal bars, one per segment, coloured to match the pie slices.
+// One shelf, split by how much of it each category takes up. Picking a section
+// filters the library to it.
 function drawBars(segments, total) {
     var el = document.getElementById('overviewBars');
     if (!el) return;
@@ -312,54 +306,25 @@ function drawBars(segments, total) {
     el.innerHTML = segments.map(function(s) {
         var pctNum = total > 0 ? (s.count / total * 100) : 0;
         var pctLabel = total > 0 ? Math.round(pctNum) : 0;
-        return '<div class="ov-bar-row">' +
-            '<div class="ov-bar-head">' +
-                '<span class="ov-bar-dot" style="background:' + s.color + ';"></span>' +
-                '<span class="ov-bar-label">' + s.label + '</span>' +
-                '<span class="ov-bar-count">' + s.count + '<span class="ov-bar-pct"> · ' + pctLabel + '%</span></span>' +
-            '</div>' +
-            '<div class="ov-bar-track"><div class="ov-bar-fill" style="width:0;background:' + s.color + ';" data-w="' + pctNum.toFixed(1) + '"></div></div>' +
-        '</div>';
-    }).join('');
-    // Animate widths in after paint so the bars grow from zero.
-    requestAnimationFrame(function() {
-        el.querySelectorAll('.ov-bar-fill').forEach(function(f) { f.style.width = f.dataset.w + '%'; });
+        if (!s.count) return '';
+        return '<button type="button" class="ov-seg" data-media="' + s.key + '" style="flex-grow:' + s.count + '"' +
+            ' aria-label="' + s.label + ': ' + s.count + ', ' + pctLabel + ' percent. Show only ' + s.label + '">' +
+            '<span class="ov-seg-num">' + s.count + '</span><span class="ov-seg-label">' + s.label + '</span></button>';
+    }).join('') || '<p class="ov-empty">Nothing saved yet. Add a title and it shows up here.</p>';
+    el.querySelectorAll('.ov-seg').forEach(function(seg) {
+        seg.addEventListener('click', function() {
+            var tab = document.querySelector('.media-tab[data-media="' + seg.dataset.media + '"]');
+            if (tab) tab.click();
+        });
     });
 }
 
 var CAT_META = [
-    { key: 'movie',  label: 'Movies', color: '#60a5fa' },
-    { key: 'series', label: 'Shows',  color: '#34d399' },
-    { key: 'anime',  label: 'Anime',  color: '#f472b6' },
-    { key: 'game',   label: 'Games',  color: '#fbbf24' }
+    { key: 'movie',  label: 'Movies' },
+    { key: 'series', label: 'Shows' },
+    { key: 'anime',  label: 'Anime' },
+    { key: 'game',   label: 'Games' }
 ];
-
-function drawPie(segments) {
-    var svg = document.getElementById('pieChartSvg');
-    if (!svg) return;
-    var total = segments.reduce(function(s, x) { return s + x.count; }, 0);
-    if (total === 0) {
-        svg.innerHTML = '<circle cx="100" cy="100" r="90" fill="#1e2a38" />';
-        return;
-    }
-    var active = segments.filter(function(s) { return s.count > 0; });
-    // A single non-zero slice is a full circle; a 360-degree arc renders as
-    // nothing, so draw an actual circle instead.
-    if (active.length === 1) {
-        svg.innerHTML = '<circle cx="100" cy="100" r="90" fill="' + active[0].color + '" />';
-        return;
-    }
-    var cur = -90, cx = 100, cy = 100, r = 90, paths = '';
-    active.forEach(function(s) {
-        var angle = (s.count / total) * 360;
-        var sa = cur * Math.PI / 180, ea = (cur + angle) * Math.PI / 180;
-        var x1 = cx + r * Math.cos(sa), y1 = cy + r * Math.sin(sa);
-        var x2 = cx + r * Math.cos(ea), y2 = cy + r * Math.sin(ea);
-        paths += '<path d="M ' + cx + ' ' + cy + ' L ' + x1 + ' ' + y1 + ' A ' + r + ' ' + r + ' 0 ' + (angle > 180 ? 1 : 0) + ' 1 ' + x2 + ' ' + y2 + ' Z" fill="' + s.color + '" />';
-        cur += angle;
-    });
-    svg.innerHTML = paths;
-}
 
 function filterByMedia(games) {
     if (currentMediaFilter === 'all') return games;
@@ -381,7 +346,7 @@ function sortMyGames(games) {
 }
 
 var STATUS_LABEL = { playing: 'In progress', completed: 'Completed', plan_to_play: 'Planned', on_hold: 'On hold', dropped: 'Dropped' };
-var STATUS_COLOR = { playing: '#3498db', completed: '#2ecc71', plan_to_play: '#9b59b6', on_hold: '#f39c12', dropped: '#e74c3c' };
+var STATUS_COLOR = { playing: 'var(--blue)', completed: 'var(--green)', plan_to_play: 'var(--purple)', on_hold: 'var(--amber)', dropped: 'var(--red)' };
 
 function getRatingColor(score) {
     if (!score)      return '#666';
@@ -477,7 +442,7 @@ function renderCollectionRow(game) {
           '</div>'
         : '';
 
-    return '<div class="coll-item list-item" data-game-id="' + game.game_id + '" data-ref="' + esc(game.media_ref || game.game_id) + '" role="button" tabindex="0" aria-label="' + esc('View details for ' + (game.name || 'title')) + '">' +
+    return '<div class="coll-item list-item" data-media="' + esc(game.media_type || 'game') + '" data-game-id="' + game.game_id + '" data-ref="' + esc(game.media_ref || game.game_id) + '" role="button" tabindex="0" aria-label="' + esc('View details for ' + (game.name || 'title')) + '">' +
         '<img src="' + esc(imgSrc) + '" alt="' + esc(game.name || 'Cover') + '" class="coll-item-img" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' +
         '<div class="coll-item-body">' +
             '<div class="coll-item-main">' +
@@ -917,7 +882,7 @@ function clRenderGameRow(g, listId, editMode) {
         ? '<span class="status-dot-inline" style="background:' + statusColor + ';"></span><span class="coll-item-status">' + statusLabel + '</span>'
         : '<span class="coll-item-status" style="color:var(--text-dim);">No status</span>';
 
-    return '<div class="coll-item cl-list-item" data-game-id="' + g.game_id + '" data-ref="' + esc(g.media_ref || g.game_id) + '" data-list-id="' + listId + '">' +
+    return '<div class="coll-item cl-list-item" data-media="' + esc(g.media_type || mediaOf(g.media_ref)) + '" data-game-id="' + g.game_id + '" data-ref="' + esc(g.media_ref || g.game_id) + '" data-list-id="' + listId + '">' +
         '<img src="' + imgSrc + '" alt="' + esc(g.name) + '" class="coll-item-img" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' +
         '<div class="coll-item-body">' +
             '<div class="coll-item-main">' +

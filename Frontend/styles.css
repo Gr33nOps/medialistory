@@ -1,108 +1,114 @@
-/* Type: Bricolage Grotesque (display - brand, headings) + Hanken Grotesk (UI/body).
-   A deliberate pairing chosen over a system stack: the grotesque display gives the
-   personal-collection brand some editorial character; Hanken keeps dense lists legible.
+/* Type: Dela Gothic One (titles, brand, figures) + Schibsted Grotesk (everything
+   else). Dela is a poster face with full Japanese coverage, so an anime title
+   sets in the same voice as a film or a game. Keep it for short lines only.
    The font <link>s live in each page <head> (before this file) so they load in
    parallel - an @import here would block this stylesheet from applying, flashing
    raw HTML on a slow fetch. */
 
 :root {
-    --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
-    --font-body: 'Hanken Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
-    --bg-base:           #0a0c12;
-    --bg-card:           #1c2432;
-    --bg-card-end:       #313c4d;
-    --bg-deep:           #0e1119;
-    --bg-overlay:        rgba(0, 0, 0, 0.85);
-    --bg-grad-mid:       #0b0d15;
-    --bg-grad-end:       #0a0c13;
+    --font-display: 'Dela Gothic One', 'Arial Black', 'Segoe UI', system-ui, sans-serif;
+    --font-body: 'Schibsted Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
 
-    --border:            #475569;
-    --border-subtle:     rgba(71, 85, 105, 0.3);
+    /* One ink for the whole site: plum. It is the dark theme's floor, the light
+       theme's text, and the only colour ever printed on a coloured fill. */
+    --ink:               #1c1524;
+    --paper:             #f7eedf;
 
-    --text-primary:      #e2e8f0;
-    --text-secondary:    #cbd5e1;
-    --text-muted:        #94a3b8;
-    --text-dim:          #7d8ba3;
+    --bg-base:           #1c1524;
+    --bg-card:           #291f35;
+    --bg-card-end:       #3a2d4a;
+    --bg-deep:           #211929;
+    --bg-overlay:        rgba(14, 9, 19, 0.82);
 
-    --blue:              #3b82f6;
-    --blue-light:        #60a5fa;
-    --blue-dark:         #1d4ed8;
-    --blue-dim:          rgba(59, 130, 246, 0.15);
-    --blue-glow:         rgba(59, 130, 246, 0.3);
+    /* The ledge titles stand on. */
+    --shelf:             #55426a;
+    --shelf-edge:        #3a2c4a;
 
-    --green:             #10b981;
-    --green-light:       #34d399;
-    --green-dark:        #059669;
-    --green-dim:         rgba(16, 185, 129, 0.15);
+    --border:            #5b4870;
+    --border-subtle:     #3b2e4b;
 
-    --purple:            #8b5cf6;
-    --purple-light:      #a78bfa;
-    --purple-dark:       #7c3aed;
-    --purple-dim:        rgba(139, 92, 246, 0.15);
+    --text-primary:      #f7eedf;
+    --text-secondary:    #ddd0dc;
+    --text-muted:        #b5a6bf;
+    --text-dim:          #a08fac;
 
-    --amber:             #f59e0b;
-    --amber-light:       #fbbf24;
-    --amber-dark:        #d97706;
-    --amber-dim:         rgba(245, 158, 11, 0.15);
+    --blue:              #5b9df9;
+    --blue-light:        #85b6fb;
+    --blue-dark:         #2c68c4;
+    --blue-dim:          rgba(91, 157, 249, 0.16);
+    --blue-glow:         transparent;
 
-    --red:               #ef4444;
-    --red-light:         #f87171;
-    --red-dark:          #dc2626;
-    --red-dim:           rgba(239, 68, 68, 0.15);
+    --green:             #34cf9a;
+    --green-light:       #5cdcb0;
+    --green-dark:        #12805a;
+    --green-dim:         rgba(52, 207, 154, 0.16);
+
+    --purple:            #b59af0;
+    --purple-light:      #c9b4f5;
+    --purple-dark:       #7a56c9;
+    --purple-dim:        rgba(181, 154, 240, 0.16);
+
+    --amber:             #f9b92e;
+    --amber-light:       #fbcb62;
+    --amber-dark:        #a86d00;
+    --amber-dim:         rgba(249, 185, 46, 0.16);
+
+    --red:               #ff6b57;
+    --red-light:         #ff8d7d;
+    --red-dark:          #c23a28;
+    --red-dim:           rgba(255, 107, 87, 0.16);
 
     /* ── Per-category identity colors (used app-wide, consistently) ──
-       Movies = blue · Series = green · Anime = pink · Games = amber */
-    --cat-movie:         #3b82f6;
-    --cat-movie-light:   #60a5fa;
-    --cat-movie-dim:     rgba(59, 130, 246, 0.14);
-    --cat-movie-border:  rgba(59, 130, 246, 0.40);
+       Movies = blue · Shows = green · Anime = pink · Games = amber.
+       These are the four colours of the logo. The base shade is a fill that
+       carries --ink; the -light shade is for coloured text on the page. */
+    --cat-movie:         #5b9df9;
+    --cat-movie-light:   #85b6fb;
+    --cat-movie-dim:     rgba(91, 157, 249, 0.16);
+    --cat-movie-border:  rgba(91, 157, 249, 0.50);
 
-    --cat-series:        #10b981;
-    --cat-series-light:  #34d399;
-    --cat-series-dim:    rgba(16, 185, 129, 0.14);
-    --cat-series-border: rgba(16, 185, 129, 0.40);
+    --cat-series:        #34cf9a;
+    --cat-series-light:  #5cdcb0;
+    --cat-series-dim:    rgba(52, 207, 154, 0.16);
+    --cat-series-border: rgba(52, 207, 154, 0.50);
 
-    --cat-anime:         #ec4899;
-    --cat-anime-light:   #f472b6;
-    --cat-anime-dim:     rgba(236, 72, 153, 0.14);
-    --cat-anime-border:  rgba(236, 72, 153, 0.40);
+    --cat-anime:         #f277b1;
+    --cat-anime-light:   #f796c4;
+    --cat-anime-dim:     rgba(242, 119, 177, 0.16);
+    --cat-anime-border:  rgba(242, 119, 177, 0.50);
 
-    --cat-game:          #f59e0b;
-    --cat-game-light:    #fbbf24;
-    --cat-game-dim:      rgba(245, 158, 11, 0.14);
-    --cat-game-border:   rgba(245, 158, 11, 0.40);
-    /* Amber is too light for white text to pass contrast (2.15:1) - fills on
-       the Games page use this near-black ink instead (8.6:1). */
-    --cat-game-ink:      #1a1205;
+    --cat-game:          #f9b92e;
+    --cat-game-light:    #fbcb62;
+    --cat-game-dim:      rgba(249, 185, 46, 0.16);
+    --cat-game-border:   rgba(249, 185, 46, 0.50);
+    --cat-game-ink:      var(--ink);
 
-    /* Active page accent. Neutral by default - only the four category pages
-       (Movies / Shows / Anime / Games) get a real color, set per-page below.
-       --accent is dark enough to carry white text on button/tab fills;
-       --accent-light stays light enough to read as text on the dark page. */
-    --accent:            #475569;
-    --accent-light:      #94a3b8;
-    --accent-dim:        rgba(148, 163, 184, 0.14);
-    --accent-border:     rgba(148, 163, 184, 0.35);
+    /* Active page accent. Neutral (paper) by default; the four category pages
+       swap in their own colour below. --on-accent is whatever prints on it. */
+    --accent:            var(--paper);
+    --accent-light:      var(--paper);
+    --accent-dim:        rgba(247, 238, 223, 0.10);
+    --accent-border:     rgba(247, 238, 223, 0.40);
     --accent-glow:       transparent;
+    --on-accent:         var(--ink);
 
-    --radius-sm:         6px;
-    --radius-md:         8px;
-    --radius-lg:         12px;
-    --radius-xl:         16px;
-    --radius-pill:       20px;
+    --radius-sm:         4px;
+    --radius-md:         6px;
+    --radius-lg:         8px;
+    --radius-xl:         10px;
+    --radius-pill:       4px;
     --radius-circle:     50%;
 
-    --shadow-card:       0 4px 20px rgba(0, 0, 0, 0.3);
-    --shadow-card-hover: 0 8px 28px rgba(0, 0, 0, 0.45);
-    --shadow-modal:      0 20px 60px rgba(0, 0, 0, 0.5);
-    --shadow-btn:        0 2px 10px;
-    --shadow-btn-hover:  0 4px 20px;
-    --shadow-inset:      inset 0 2px 8px rgba(0, 0, 0, 0.3);
+    --shadow-card:       none;
+    --shadow-card-hover: none;
+    --shadow-modal:      0 24px 60px rgba(8, 4, 12, 0.6);
+    --shadow-btn:        0 0 0;
+    --shadow-btn-hover:  0 0 0;
+    --shadow-inset:      none;
 
-    --transition:        all 0.3s ease;
-    --transition-fast:   all 0.2s ease;
+    --transition:        background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    --transition-fast:   background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-
 
 /* `hidden` has to actually hide. The browser's own `[hidden] { display: none }`
    is weaker than any author class rule, so a component styled `display: flex`
@@ -113,51 +119,44 @@
 
 /* ══ Light theme ═════════════════════════════════════════════════════════
    Opt-in via <html data-theme="light"> (toggle in nav, saved to localStorage).
-   Only surfaces, text, borders, shadows and the accent *shades* change - the
-   four category identities stay recognizable, deepened for contrast on white.
-   Everything else is token-driven, so it recolors automatically. */
+   Category fills stay exactly the same and still carry --ink; only the ground,
+   the text and the -light (coloured text) shades change. */
 :root[data-theme="light"] {
-    --bg-base:           #eef2f9;
-    --bg-grad-mid:       #e6ecf6;
-    --bg-grad-end:       #dfe6f2;
-    --bg-card:           #ffffff;
-    --bg-card-end:       #f1f5f9;
-    --bg-deep:           #eff3f9;
-    --bg-overlay:        rgba(15, 23, 42, 0.5);
+    --bg-base:           #ebe4f1;
+    --bg-card:           #fdfbff;
+    --bg-card-end:       #e1d7ea;
+    --bg-deep:           #f5f0f9;
+    --bg-overlay:        rgba(28, 21, 36, 0.55);
 
-    --border:            #cbd5e1;
-    --border-subtle:     rgba(100, 116, 139, 0.22);
+    --shelf:             #a48cba;
+    --shelf-edge:        #87709d;
 
-    --text-primary:      #0f172a;
-    --text-secondary:    #334155;
-    --text-muted:        #5b6b7a;
-    --text-dim:          #667085;
+    --border:            #b6a5c6;
+    --border-subtle:     #d5c8e0;
 
-    /* Category identities - deepened for contrast on white so fills carry
-       their text and the -light shade reads as colored text on a white ground.
-       Games stays amber-600 because its buttons/tabs use forced dark text. */
-    --cat-movie:         #2563eb;  --cat-movie-light:  #1d4ed8;
-    --cat-series:        #059669;  --cat-series-light: #047857;
-    --cat-anime:         #db2777;  --cat-anime-light:  #be185d;
-    --cat-game:          #d97706;  --cat-game-light:   #b45309;
+    --text-primary:      #1c1524;
+    --text-secondary:    #43364f;
+    --text-muted:        #5f506d;
+    --text-dim:          #655673;
 
-    /* Semantic light tints double as link/emphasis text in generic
-       components - deepen them so they read on a white ground. */
-    --blue-light:        #2563eb;
-    --green-light:       #059669;
-    --purple-light:      #7c3aed;
-    --red-light:         #dc2626;
+    --cat-movie-light:   #1f57b0;
+    --cat-series-light:  #0a6647;
+    --cat-anime-light:   #a82566;
+    --cat-game-light:    #7f5200;
 
-    /* Neutral accent (non-category pages): readable slate, no pale text. */
-    --accent:            #475569;
-    --accent-light:      #475569;
-    --accent-dim:        rgba(71, 85, 105, 0.10);
-    --accent-border:     rgba(71, 85, 105, 0.28);
+    --blue-light:        #1f57b0;
+    --green-light:       #0a6647;
+    --purple-light:      #6238b5;
+    --amber-light:       #7f5200;
+    --red-light:         #a92c1b;
 
-    --shadow-card:       0 4px 16px rgba(15, 23, 42, 0.08);
-    --shadow-card-hover: 0 10px 26px rgba(15, 23, 42, 0.14);
-    --shadow-modal:      0 20px 60px rgba(15, 23, 42, 0.22);
-    --shadow-inset:      inset 0 2px 8px rgba(15, 23, 42, 0.06);
+    --accent:            var(--ink);
+    --accent-light:      #43305a;
+    --accent-dim:        rgba(28, 21, 36, 0.08);
+    --accent-border:     rgba(28, 21, 36, 0.35);
+    --on-accent:         #fdfbff;
+
+    --shadow-modal:      0 24px 60px rgba(28, 21, 36, 0.28);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -177,27 +176,16 @@ h1, h2, h3,
 html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    /* The deep base gradient lives on the root (the canvas), so the Aurora layer
-       - a negative-z-index child of body - paints ABOVE it. If the gradient sat
-       on body it would repaint over the Aurora and hide it entirely. */
-    background: linear-gradient(180deg, var(--bg-base) 0%, var(--bg-grad-mid) 55%, var(--bg-grad-end) 100%) fixed;
+    background: var(--bg-base);
 }
 
 body {
     font-family: var(--font-body);
-    background: transparent;   /* base is on <html>; Aurora sits between them */
     min-height: 100vh;
     color: var(--text-primary);
     overflow-x: hidden;
     padding-left: env(safe-area-inset-left, 0);
     padding-right: env(safe-area-inset-right, 0);
-}
-/* Light theme keeps a clean, still base with a whisper of the page accent -
-   Aurora is a dark-environment effect and does not render on light. */
-:root[data-theme="light"] html {
-    background:
-        radial-gradient(1600px 1100px at 50% -160px, var(--accent-glow) 0%, transparent 62%),
-        linear-gradient(180deg, var(--bg-base) 0%, var(--bg-grad-mid) 55%, var(--bg-grad-end) 100%) fixed;
 }
 
 img, video, canvas, svg {
@@ -262,7 +250,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 }
 
 .spinner {
-    border: 4px solid rgba(59, 130, 246, 0.1);
+    border: 4px solid var(--accent-dim);
     border-top: 4px solid var(--blue);
     border-radius: var(--radius-circle);
     width: 40px;
@@ -318,7 +306,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 
 .page-tab.active {
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
     box-shadow: 0 2px 10px var(--accent-dim);
 }
 body[data-page="games"] .page-tab.active { color: var(--cat-game-ink); }
@@ -420,7 +408,7 @@ body[data-page="games"] .page-tab.active { color: var(--cat-game-ink); }
     padding: 8px 18px;
     border-radius: var(--radius-md);
     font-size: 0.9rem; font-weight: 700;
-    color: #fff; background: var(--accent);
+    color: var(--on-accent); background: var(--accent);
     text-decoration: none; white-space: nowrap;
     transition: filter 0.18s ease;
 }
@@ -444,7 +432,7 @@ body[data-page="games"] .nav-cta, body[data-page="games"] .nav-ava { color: var(
 .nav-ava {
     display: inline-flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: 50%;
-    background: var(--accent); color: #fff;
+    background: var(--accent); color: var(--on-accent);
     font-size: 0.68rem; font-weight: 700; flex-shrink: 0;
     overflow: hidden;
 }
@@ -533,7 +521,7 @@ body[data-page="games"] .nav-cta, body[data-page="games"] .nav-ava { color: var(
 
 .btn-primary {
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
     box-shadow: var(--shadow-btn) var(--accent-dim);
 }
 .btn-primary:hover:not(:disabled) {
@@ -557,13 +545,13 @@ body[data-page="games"] .nav-cta, body[data-page="games"] .nav-ava { color: var(
 .nav-actions .btn.active {
     background: var(--accent);
     box-shadow: var(--shadow-btn) var(--accent-dim);
-    color: #ffffff;
+    color: var(--on-accent);
     border-color: transparent;
 }
 
 .btn-danger {
     background: var(--red);
-    color: #ffffff;
+    color: var(--on-accent);
     box-shadow: var(--shadow-btn) var(--red-dim);
 }
 .btn-danger:hover:not(:disabled) {
@@ -574,7 +562,7 @@ body[data-page="games"] .nav-cta, body[data-page="games"] .nav-ava { color: var(
 
 .btn-success {
     background: var(--green);
-    color: #ffffff;
+    color: var(--on-accent);
     box-shadow: var(--shadow-btn) var(--green-dim);
 }
 .btn-success:hover:not(:disabled) {
@@ -585,7 +573,7 @@ body[data-page="games"] .nav-cta, body[data-page="games"] .nav-ava { color: var(
 
 .btn-warning {
     background: var(--amber);
-    color: #ffffff;
+    color: var(--on-accent);
     box-shadow: var(--shadow-btn) var(--amber-dim);
 }
 .btn-warning:hover:not(:disabled) {
@@ -607,7 +595,7 @@ body[data-page="games"] .nav-cta, body[data-page="games"] .nav-ava { color: var(
 .btn.is-loading { cursor: wait; }
 .btn-spinner {
     display: inline-block; width: 14px; height: 14px; margin-right: 8px;
-    border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff;
+    border: 2px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor;
     border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: -2px;
     flex-shrink: 0;
 }
@@ -627,7 +615,7 @@ body[data-page="games"] .btn-primary .btn-spinner,
 .btn.danger,
 .btn.small.danger {
     background: var(--red);
-    color: #ffffff;
+    color: var(--on-accent);
     box-shadow: var(--shadow-btn) var(--red-dim);
 }
 .btn.danger:hover,
@@ -653,7 +641,7 @@ body[data-page="games"] .btn-primary .btn-spinner,
 }
 
 .btn-nav:hover {
-    background: rgba(59, 130, 246, 0.12);
+    background: var(--accent-dim);
     border-color: var(--blue);
     color: var(--blue-light);
 }
@@ -661,7 +649,7 @@ body[data-page="games"] .btn-primary .btn-spinner,
 .btn-nav.btn-nav-active {
     background: var(--blue);
     border-color: var(--blue);
-    color: #ffffff;
+    color: var(--on-accent);
     box-shadow: none;
 }
 
@@ -802,7 +790,7 @@ select.update-status-select,
     -moz-appearance: none;
     appearance: none;
     background-color: var(--bg-deep);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a08fac' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 12px center;
     background-size: 16px 16px;
@@ -814,7 +802,7 @@ select.form-input:hover,
 select.search-input:hover,
 select.update-status-select:hover,
 .form-group select:hover {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a08fac' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 }
 
 select.filter-select:focus,
@@ -822,7 +810,7 @@ select.form-input:focus,
 select.search-input:focus,
 select.update-status-select:focus,
 .form-group select:focus {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a08fac' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 }
 
 select.filter-select::-ms-expand,
@@ -901,7 +889,7 @@ select.update-status-select option,
 .pagination #nextPageBtn {
     background: var(--accent);
     border: 1px solid var(--accent);
-    color: #fff;
+    color: var(--on-accent);
 }
 .pagination .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
 .pagination #prevPageBtn:hover:not(:disabled) { background: var(--accent-dim); color: var(--text-primary); }
@@ -981,7 +969,7 @@ select.update-status-select option,
 .platform-badge {
     display: inline-block;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--border-subtle);
     background: var(--bg-deep);
     color: var(--text-muted);
@@ -1433,8 +1421,6 @@ select.update-status-select option,
     padding: 6px 8px;
     font-size: 10px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
     color: #fff;
     text-align: center;
     isolation: isolate;
@@ -1701,7 +1687,6 @@ select.update-status-select option,
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: rgba(255,255,255,0.06);
     padding: 5px 10px;
     border-radius: 6px;
     border: 1px solid rgba(255,255,255,0.08);
@@ -1800,8 +1785,6 @@ select.update-status-select option,
     font-weight: 500;
     color: var(--text-dim);
     opacity: 0.75;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     font-size: 0.68rem;
     margin-left: 4px;
 }
@@ -1844,8 +1827,6 @@ select.update-status-select option,
     display: block;
     font-size: 0.68rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     color: var(--text-dim);
     margin-bottom: 4px;
 }
@@ -1903,7 +1884,7 @@ select.update-status-select option,
     margin: 0;
     border: 1px solid var(--accent);
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
     border-radius: var(--radius-sm);
     cursor: pointer;
     display: flex;
@@ -1981,7 +1962,7 @@ body[data-page="games"] .score-btn, [data-cat="games"] .score-btn { color: var(-
 .score-slider-track { position: relative; height: 6px; }
 .score-slider-track::before {
     content: ''; position: absolute; inset: 0;
-    background: var(--bg-deep); border: 1px solid var(--border-subtle); border-radius: 999px;
+    background: var(--bg-deep); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill);
 }
 .score-slider-fill {
     position: absolute; left: 0; top: 0; bottom: 0;
@@ -2219,7 +2200,7 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
 }
 
 .legend-item:hover {
-    background: rgba(59, 130, 246, 0.1);
+    background: var(--accent-dim);
     transform: translateX(5px);
 }
 
@@ -2331,7 +2312,7 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
 
 .level-badge {
     background: var(--purple) !important;
-    color: #ffffff !important;
+    color: var(--on-accent) !important;
     padding: 8px 20px;
     border-radius: 10px;
     font-weight: 700;
@@ -2432,11 +2413,11 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
     transition: var(--transition);
 }
 
-.admin-tab-btn:hover { background: rgba(59, 130, 246, 0.1); color: var(--blue-light); }
+.admin-tab-btn:hover { background: var(--accent-dim); color: var(--blue-light); }
 
 .admin-tab-btn.active {
     background: var(--blue);
-    color: #ffffff;
+    color: var(--on-accent);
     border-color: var(--blue);
     box-shadow: none;
 }
@@ -2485,7 +2466,6 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
     font-weight: 700;
     color: var(--text-primary);
     font-size: 0.9rem;
-    text-transform: uppercase;
     letter-spacing: 0.5px;
     border-bottom: 2px solid var(--border);
 }
@@ -2497,7 +2477,7 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
 }
 
 .admin-table tbody tr { transition: var(--transition-fast); }
-.admin-table tbody tr:hover { background: rgba(59, 130, 246, 0.08); }
+.admin-table tbody tr:hover { background: var(--accent-dim); }
 .admin-table tbody tr:last-child td { border-bottom: none; }
 
 .admin-badge {
@@ -2604,8 +2584,8 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
     margin-bottom: -2px;
 }
 
-.method-tab:hover { color: var(--text-primary); background: rgba(59, 130, 246, 0.05); }
-.method-tab.active { color: var(--blue); border-bottom-color: var(--blue); background: rgba(59, 130, 246, 0.08); }
+.method-tab:hover { color: var(--text-primary); background: var(--accent-dim); }
+.method-tab.active { color: var(--blue); border-bottom-color: var(--blue); background: var(--accent-dim); }
 
 .add-method-section { display: none; }
 .add-method-section.active { display: block; }
@@ -2644,7 +2624,7 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
 .auth-intro-copy h2 { margin: 10px 0 18px; color: var(--text-primary); font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.05; letter-spacing: -.045em; text-wrap: balance; }
 .auth-intro-copy > p:last-of-type { max-width: 48ch; color: var(--text-secondary); line-height: 1.65; }
 .auth-category-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
-.auth-category-links a { --auth-cat: var(--text-muted); display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid var(--border-subtle); border-radius: 999px; color: var(--text-secondary); text-decoration: none; }
+.auth-category-links a { --auth-cat: var(--text-muted); display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); color: var(--text-secondary); text-decoration: none; }
 .auth-category-links a::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--auth-cat); }
 .auth-category-links a[data-cat="movie"] { --auth-cat: var(--cat-movie-light); }
 .auth-category-links a[data-cat="series"] { --auth-cat: var(--cat-series-light); }
@@ -2697,7 +2677,7 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
 }
 
 .tab-btn:hover { background: var(--border); }
-.tab-btn.active { background: var(--accent); color: #ffffff; }
+.tab-btn.active { background: var(--accent); color: var(--on-accent); }
 
 .auth-form { display: none; }
 .auth-form.active { display: block; }
@@ -3302,7 +3282,7 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
 }
 
 .cl-toggle input:checked + .cl-toggle-slider {
-    background: #475569; /* neutral, independent of the active category accent */
+    background: var(--border); /* neutral, independent of the active category accent */
 }
 
 .cl-toggle input:checked + .cl-toggle-slider::before { transform: translateX(20px); }
@@ -3573,7 +3553,7 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
     max-height: 90vh;
     overflow-y: auto;
     position: relative;
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--accent-dim);
     scrollbar-width: thin;
     scrollbar-color: var(--accent) transparent;
 }
@@ -3637,9 +3617,9 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
 
 .site-footer {
     margin-top: 60px;
-    border-top: 1px solid #1e293b;
+    border-top: 1px solid var(--border-subtle);
     padding: 40px 0 24px;
-    color: #64748b;
+    color: var(--text-muted);
     font-size: 0.85rem;
 }
 
@@ -3654,7 +3634,7 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
 .footer-brand .brand-name {
     font-size: 1.1rem;
     font-weight: 700;
-    color: #e2e8f0;
+    color: var(--text-primary);
     margin-bottom: 8px;
 }
 
@@ -3666,8 +3646,6 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
 .footer-col h4 {
     font-size: 0.75rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
     color: #94a3b8;
     margin-bottom: 12px;
 }
@@ -3682,12 +3660,12 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
 }
 
 .footer-col ul li a {
-    color: #64748b;
+    color: var(--text-muted);
     text-decoration: none;
     transition: color 0.2s;
 }
 
-.footer-col ul li a:hover { color: #e2e8f0; }
+.footer-col ul li a:hover { color: var(--text-primary); }
 
 .footer-igdb {
     display: flex;
@@ -3708,7 +3686,7 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
 .footer-igdb-text {
     font-size: 0.8rem;
     line-height: 1.5;
-    color: #64748b;
+    color: var(--text-muted);
 }
 
 .footer-igdb-text a { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px; }
@@ -3721,7 +3699,7 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
     align-items: center;
     justify-content: space-between;
     padding-top: 20px;
-    border-top: 1px solid #1e293b;
+    border-top: 1px solid var(--border-subtle);
     font-size: 0.8rem;
 }
 
@@ -3730,8 +3708,8 @@ body[data-page="games"] .score-slider-thumb, [data-cat="games"] .score-slider-th
     gap: 16px;
 }
 
-.footer-bottom-links a { color: #64748b; text-decoration: none; }
-.footer-bottom-links a:hover { color: #e2e8f0; }
+.footer-bottom-links a { color: var(--text-muted); text-decoration: none; }
+.footer-bottom-links a:hover { color: var(--text-primary); }
 
 @media (max-width: 900px) {
     .container { padding: 14px; }
@@ -4066,7 +4044,7 @@ html[data-density="compact"] .page-tab { padding: 8px 14px; }
     z-index: 10000;
     padding: 10px 16px;
     background: var(--blue);
-    color: #fff;
+    color: var(--on-accent);
     border-radius: var(--radius-md);
     text-decoration: none;
     font-weight: 600;
@@ -4109,27 +4087,27 @@ a:focus-visible {
     }
 }
 /* ── Shared site footer (Games / Movies / Series browse pages) ──────────── */
-.site-footer { margin-top: 64px; border-top: 1px solid #1e293b; padding: 48px 0 24px; color: #64748b; font-size: 0.85rem; }
+.site-footer { margin-top: 64px; border-top: 1px solid var(--border-subtle); padding: 48px 0 24px; color: var(--text-muted); font-size: 0.85rem; }
 .footer-inner { display: flex; flex-wrap: wrap; gap: 48px; justify-content: space-between; margin-bottom: 36px; }
-.footer-brand .brand-name { font-size: 1.15rem; font-weight: 700; color: #e2e8f0; margin-bottom: 10px; letter-spacing: -0.01em; }
-.footer-brand p { max-width: 260px; line-height: 1.65; color: #64748b; }
+.footer-brand .brand-name { font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; letter-spacing: -0.01em; }
+.footer-brand p { max-width: 260px; line-height: 1.65; color: var(--text-muted); }
 .footer-col h4 { font-size: 0.82rem; font-weight: 700; text-transform: none; letter-spacing: normal; color: var(--text-secondary); margin-bottom: 14px; }
 .footer-col ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.footer-col ul li a { color: #64748b; text-decoration: none; transition: color 0.18s; }
-.footer-col ul li a:hover { color: #e2e8f0; }
+.footer-col ul li a { color: var(--text-muted); text-decoration: none; transition: color 0.18s; }
+.footer-col ul li a:hover { color: var(--text-primary); }
 .footer-igdb { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--bg-deep); border: 1px solid var(--border-subtle); border-radius: 10px; margin-bottom: 28px; }
 .footer-igdb img { height: 26px; width: auto; flex-shrink: 0; }
-.footer-igdb-text { font-size: 0.78rem; line-height: 1.6; color: #64748b; }
+.footer-igdb-text { font-size: 0.78rem; line-height: 1.6; color: var(--text-muted); }
 .footer-igdb-text a { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px; }
 .footer-igdb-text a:hover { color: var(--text-primary); }
-.footer-bottom { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding-top: 20px; border-top: 1px solid #1e293b; font-size: 0.78rem; color: #475569; }
+.footer-bottom { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding-top: 20px; border-top: 1px solid var(--border-subtle); font-size: 0.78rem; color: var(--border); }
 .footer-bottom-links { display: flex; gap: 20px; }
-.footer-bottom-links a { color: #475569; text-decoration: none; transition: color 0.18s; }
+.footer-bottom-links a { color: var(--border); text-decoration: none; transition: color 0.18s; }
 .footer-bottom-links a:hover { color: #94a3b8; }
 @media (max-width: 600px) { .footer-inner { gap: 32px; } .footer-col { min-width: 120px; } }
 
 /* ── Media-type pills (library + profiles) ─────────────────────────────── */
-.media-type-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-right: 8px; border: 1px solid transparent; }
+.media-type-pill { display: inline-block; padding: 1px 8px; border-radius: var(--radius-pill); font-size: 0.66rem; font-weight: 700; margin-right: 8px; border: 1px solid transparent; }
 .media-type-movie  { background: var(--cat-movie-dim);  color: var(--cat-movie-light);  border-color: var(--cat-movie-border); }
 .media-type-series { background: var(--cat-series-dim); color: var(--cat-series-light); border-color: var(--cat-series-border); }
 .media-type-anime  { background: var(--cat-anime-dim);  color: var(--cat-anime-light);  border-color: var(--cat-anime-border); }
@@ -4141,17 +4119,11 @@ a:focus-visible {
 
 /* Per-page accent - drives page headers, nav active state, focus rings.
    body[data-page] / [data-cat] is set by common.js from the nav's data-active. */
-body[data-page="movies"], [data-cat="movies"] { --accent: var(--cat-movie);  --accent-light: var(--cat-movie-light);  --accent-dim: var(--cat-movie-dim);  --accent-border: var(--cat-movie-border); --accent-glow: rgba(59,130,246,0.50); }
-body[data-page="series"], [data-cat="series"] { --accent: var(--cat-series); --accent-light: var(--cat-series-light); --accent-dim: var(--cat-series-dim); --accent-border: var(--cat-series-border); --accent-glow: rgba(16,185,129,0.46); }
-body[data-page="anime"],  [data-cat="anime"]  { --accent: var(--cat-anime);  --accent-light: var(--cat-anime-light);  --accent-dim: var(--cat-anime-dim);  --accent-border: var(--cat-anime-border); --accent-glow: rgba(236,72,153,0.48); }
-/* Games keeps its vibrant brand amber for fills; white button text stays legible
-   via a soft warm shadow (see the games text-shadow rule) - no burnt-orange, no
-   harsh black-on-yellow. */
-body[data-page="games"],  [data-cat="games"]  { --accent: var(--cat-game);   --accent-light: var(--cat-game-light);   --accent-dim: var(--cat-game-dim);   --accent-border: var(--cat-game-border); --accent-glow: rgba(245,158,11,0.46); }
+body[data-page="movies"], [data-cat="movies"] { --accent: var(--cat-movie);  --accent-light: var(--cat-movie-light);  --accent-dim: var(--cat-movie-dim);  --accent-border: var(--cat-movie-border); --on-accent: var(--ink); }
+body[data-page="series"], [data-cat="series"] { --accent: var(--cat-series); --accent-light: var(--cat-series-light); --accent-dim: var(--cat-series-dim); --accent-border: var(--cat-series-border); --on-accent: var(--ink); }
+body[data-page="anime"],  [data-cat="anime"]  { --accent: var(--cat-anime);  --accent-light: var(--cat-anime-light);  --accent-dim: var(--cat-anime-dim);  --accent-border: var(--cat-anime-border); --on-accent: var(--ink); }
+body[data-page="games"],  [data-cat="games"]  { --accent: var(--cat-game);   --accent-light: var(--cat-game-light);   --accent-dim: var(--cat-game-dim);   --accent-border: var(--cat-game-border); --on-accent: var(--ink); }
 
-/* Surfaces stay a single neutral dark on every page - the category colour now
-   comes ONLY from the Aurora nebula behind them, so there is one cohesive space
-   gradient per page instead of a flat surface tint clashing with the wash. */
 /* My Library, Following, and Profile stay neutral (inherit :root) and only
    pick up a category color when a category filter is chosen inside the page. */
 
@@ -4202,14 +4174,14 @@ body[data-page="games"],  [data-cat="games"]  { --accent: var(--cat-game);   --a
 .nav-actions .btn[data-cat="movies"].active { background: linear-gradient(135deg, var(--cat-movie) 0%, #1d4ed8 100%); box-shadow: var(--shadow-btn) var(--cat-movie-dim); }
 .nav-actions .btn[data-cat="series"].active { background: linear-gradient(135deg, var(--cat-series) 0%, var(--green-dark) 100%); box-shadow: var(--shadow-btn) var(--cat-series-dim); }
 .nav-actions .btn[data-cat="anime"].active  { background: linear-gradient(135deg, var(--cat-anime) 0%, #be185d 100%); box-shadow: var(--shadow-btn) var(--cat-anime-dim); }
-.nav-actions .btn[data-cat="games"].active  { background: var(--cat-game); color: #fff; text-shadow: 0 1px 2px rgba(66,32,0,0.55); box-shadow: var(--shadow-btn) var(--cat-game-dim); }
+.nav-actions .btn[data-cat="games"].active  { background: var(--cat-game); color: var(--on-accent); text-shadow: 0 1px 2px rgba(66,32,0,0.55); box-shadow: var(--shadow-btn) var(--cat-game-dim); }
 .nav-actions .btn[data-cat].active::before { background: #fff; box-shadow: none; }
 
 /* ── Collection category tabs (My Library) - colored per category ─────── */
 .media-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
 .media-tab {
     display: inline-flex; align-items: center; gap: 7px;
-    padding: 7px 15px; border-radius: 999px;
+    padding: 7px 15px; border-radius: var(--radius-pill);
     border: 1px solid var(--border-subtle); background: var(--bg-deep);
     color: var(--text-muted); font-size: 0.85rem; font-weight: 600;
     cursor: pointer; transition: var(--transition-fast);
@@ -4222,17 +4194,17 @@ body[data-page="games"],  [data-cat="games"]  { --accent: var(--cat-game);   --a
 .media-tab[data-media="series"] { --mt-color: var(--cat-series-light); }
 .media-tab[data-media="anime"]  { --mt-color: var(--cat-anime-light); }
 .media-tab[data-media="game"]   { --mt-color: var(--cat-game-light); }
-.media-tab[data-media="all"] { --mt-color: #64748b; } /* neutral, not category blue */
+.media-tab[data-media="all"] { --mt-color: var(--text-muted); } /* neutral, not category blue */
 .media-tab[data-media="all"]::before { background: linear-gradient(135deg, var(--cat-movie-light), var(--cat-anime-light)); }
 .media-tab .mt-count {
     font-size: 0.72rem; font-weight: 700; padding: 0 6px; min-width: 18px;
-    text-align: center; border-radius: 999px;
+    text-align: center; border-radius: var(--radius-pill);
     background: rgba(148,163,184,0.15); color: var(--text-muted);
 }
 .media-tab:hover { color: var(--text-primary); border-color: var(--mt-color, var(--border)); }
 .media-tab.active {
     color: #fff; border-color: transparent;
-    background: color-mix(in srgb, var(--mt-color, var(--blue)) 78%, #0b1220);
+    background: var(--mt-color);
 }
 .media-tab.active .mt-count { background: rgba(255,255,255,0.22); color: #fff; }
 .media-tab.active::before { background: #fff; }
@@ -4302,7 +4274,7 @@ body[data-page="games"] .cal-chip.active {
 .cat-breakdown { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 8px; }
 .cat-stat {
     display: inline-flex; align-items: center; gap: 7px;
-    padding: 6px 13px; border-radius: 999px;
+    padding: 6px 13px; border-radius: var(--radius-pill);
     background: var(--bg-deep); border: 1px solid var(--cs-border, var(--border-subtle));
     text-decoration: none;
 }
@@ -4320,7 +4292,7 @@ a.cat-stat:hover { border-color: var(--cs-color); }
     display: inline-flex; align-items: center; gap: 3px;
     font-weight: 700; font-size: 0.95rem; color: var(--accent-light);
     background: var(--accent-dim); border: 1px solid var(--accent-border);
-    padding: 3px 11px; border-radius: 999px;
+    padding: 3px 11px; border-radius: var(--radius-pill);
 }
 .detail-rating .dr-sub { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; margin-left: 1px; }
 
@@ -4432,8 +4404,6 @@ a.cat-stat:hover { border-color: var(--cs-color); }
 .person-facts { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0 0 18px; }
 .person-fact dt {
     font-size: 0.68rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--text-muted);
     margin-bottom: 2px;
 }
@@ -4541,7 +4511,7 @@ a.pc-link:hover .pc-title { color: var(--accent-light); }
 .detail-series-item img { width: 118px; height: 174px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-subtle); transition: transform 0.18s, border-color 0.18s; display: block; }
 .detail-series-item:not(.is-here):hover img { transform: translateY(-3px); border-color: var(--accent); }
 .detail-series-item.is-here img { border-color: var(--accent); }
-.dsr-rel { display: block; margin-top: 6px; font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.dsr-rel { display: block; margin-top: 6px; font-size: 0.66rem; color: var(--text-muted); }
 .detail-series-item.is-here .dsr-rel { color: var(--accent-light); font-weight: 700; }
 .detail-series-item .ds-name { margin-top: 1px; }
 
@@ -4571,7 +4541,7 @@ a.pc-link:hover .pc-title { color: var(--accent-light); }
     position: absolute; top: 8px; right: 8px;
     font-size: 0.74rem; font-weight: 700; color: var(--accent-light);
     background: rgba(8,12,20,0.82); border: 1px solid var(--accent-border);
-    padding: 2px 8px; border-radius: 999px;
+    padding: 2px 8px; border-radius: var(--radius-pill);
 }
 
 /* Mirror of the rating chip, on the other corner: this title is already tracked.
@@ -4580,7 +4550,7 @@ a.pc-link:hover .pc-title { color: var(--accent-light); }
     position: absolute; top: 8px; left: 8px;
     font-size: 0.74rem; font-weight: 700; color: var(--accent-light);
     background: rgba(8,12,20,0.82); border: 1px solid var(--accent-border);
-    padding: 2px 8px; border-radius: 999px;
+    padding: 2px 8px; border-radius: var(--radius-pill);
     font-variant-numeric: tabular-nums;
 }
 
@@ -4592,11 +4562,11 @@ a.pc-link:hover .pc-title { color: var(--accent-light); }
 
 /* One-tap episode progress in the library */
 .coll-progress { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.coll-progress-bar { width: 72px; height: 6px; border-radius: 999px; background: rgba(148,163,184,0.25); overflow: hidden; flex-shrink: 0; }
-.coll-progress-fill { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s ease; }
+.coll-progress-bar { width: 72px; height: 6px; border-radius: var(--radius-pill); background: rgba(148,163,184,0.25); overflow: hidden; flex-shrink: 0; }
+.coll-progress-fill { display: block; height: 100%; background: var(--accent); border-radius: var(--radius-pill); transition: width 0.25s ease; }
 .coll-progress-text { font-size: 0.72rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .coll-ep-plus { font-size: 0.72rem; font-weight: 700; line-height: 1; padding: 4px 9px; border-radius: 7px; cursor: pointer; background: var(--accent-dim); color: var(--accent-light); border: 1px solid var(--accent-border); transition: background 0.15s, color 0.15s; }
-.coll-ep-plus:hover { background: var(--accent); color: #fff; }
+.coll-ep-plus:hover { background: var(--accent); color: var(--on-accent); }
 
 /* ── Loading skeletons for browse grids ─────────────────────────────────── */
 @keyframes skel-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
@@ -4683,7 +4653,7 @@ a.pc-link:hover .pc-title { color: var(--accent-light); }
    the section itself never renders when there is nothing in either. */
 .dash-social { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .dash-social-panel:only-child { grid-column: 1 / -1; }
-.dash-social-h { font-size: 0.85rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 12px; }
+.dash-social-h { font-size: 0.85rem; font-weight: 700; color: var(--text-muted); margin: 0 0 12px; }
 .dash-social-panel .pf-people { grid-template-columns: 1fr; }
 .dash-social-panel .activity-item:not(:last-child) { margin-bottom: 2px; }
 
@@ -4721,7 +4691,7 @@ body.gsearch-open { overflow: hidden; }
 .gsearch-esc { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); background: var(--bg-deep); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
 .gsearch-results { overflow-y: auto; padding: 6px; }
 .gsearch-hint { padding: 22px 16px; color: var(--text-muted); text-align: center; font-size: 0.92rem; }
-.gsearch-group-h { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); padding: 12px 12px 6px; }
+.gsearch-group-h { font-size: 0.7rem; font-weight: 700; color: var(--text-dim); padding: 12px 12px 6px; }
 .gsearch-item { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; text-decoration: none; }
 .gsearch-item img { width: 38px; height: 52px; object-fit: cover; border-radius: 6px; background: var(--bg-deep); flex-shrink: 0; }
 .gsearch-item-txt { display: flex; flex-direction: column; min-width: 0; }
@@ -4752,7 +4722,7 @@ body.gsearch-open { overflow: hidden; }
 .stats-yearrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0 0 22px; }
 .year-chip { padding: 6px 14px; border-radius: var(--radius-pill); border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-secondary); font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: var(--transition-fast); }
 .year-chip:hover { border-color: var(--accent-border); color: var(--text-primary); }
-.year-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.year-chip.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 body[data-page="games"] .year-chip.active { color: var(--cat-game-ink); }
 
 .stats-loading, .stats-empty { text-align: center; padding: 60px 20px; color: var(--text-muted); }
@@ -4775,7 +4745,7 @@ body[data-page="games"] .year-chip.active { color: var(--cat-game-ink); }
 
 .donut { width: 130px; height: 130px; }
 .donut-top { fill: var(--text-primary); font-size: 22px; font-weight: 800; }
-.donut-sub { fill: var(--text-muted); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.donut-sub { fill: var(--text-muted); font-size: 10px; font-weight: 600; }
 
 .st-bar-row { display: grid; grid-template-columns: 82px 1fr 38px; align-items: center; gap: 10px; }
 .st-bar-label { font-size: 0.82rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -4798,7 +4768,7 @@ body[data-page="games"] .year-chip.active { color: var(--cat-game-ink); }
 .hl-item:hover { background: var(--accent-dim); }
 .hl-item img, .hl-noimg { width: 42px; height: 58px; object-fit: cover; border-radius: 6px; background: var(--bg-deep); flex-shrink: 0; }
 .hl-txt { display: flex; flex-direction: column; min-width: 0; }
-.hl-cap { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); font-weight: 700; }
+.hl-cap { font-size: 0.68rem; color: var(--text-dim); font-weight: 700; }
 .hl-name { font-size: 0.95rem; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hl-meta { font-size: 0.8rem; color: var(--accent-light); font-weight: 600; }
 
@@ -4831,7 +4801,7 @@ body[data-page="games"] .year-chip.active { color: var(--cat-game-ink); }
 .cal-filters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0 0 22px; }
 .cal-chip { padding: 6px 14px; border-radius: var(--radius-pill); border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-secondary); font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: var(--transition-fast); }
 .cal-chip:hover { border-color: var(--accent-border); color: var(--text-primary); }
-.cal-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cal-chip.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 body[data-page="games"] .cal-chip.active { color: var(--cat-game-ink); }
 
 .cal-watchlist { margin-bottom: 26px; }
@@ -4843,12 +4813,12 @@ body[data-page="games"] .cal-chip.active { color: var(--cat-game-ink); }
 .cal-item:hover { border-color: var(--accent-border); transform: translateY(-1px); }
 .cal-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 44px; flex-shrink: 0; background: var(--bg-deep); border-radius: 8px; padding: 6px 0; }
 .cal-date-day { font-size: 1.15rem; font-weight: 800; color: var(--accent-light); line-height: 1; }
-.cal-date-mon { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 700; }
+.cal-date-mon { font-size: 0.62rem; color: var(--text-muted); font-weight: 700; }
 .cal-thumb { width: 38px; height: 52px; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: var(--bg-deep); }
 .cal-thumb-empty { display: inline-block; }
 .cal-item-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cal-item-name { font-size: 0.92rem; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cal-badge { align-self: flex-start; font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 7px; border-radius: 999px; border: 1px solid transparent; }
+.cal-badge { align-self: flex-start; font-size: 0.64rem; font-weight: 700; padding: 1px 7px; border-radius: var(--radius-pill); border: 1px solid transparent; }
 .cal-badge-movie  { background: var(--cat-movie-dim);  color: var(--cat-movie-light);  border-color: var(--cat-movie-border); }
 .cal-badge-series { background: var(--cat-series-dim); color: var(--cat-series-light); border-color: var(--cat-series-border); }
 .cal-badge-anime  { background: var(--cat-anime-dim);  color: var(--cat-anime-light);  border-color: var(--cat-anime-border); }
@@ -4912,7 +4882,7 @@ body.imp-open { overflow: hidden; }
 .pv-switch input:checked + .pv-slider::before { transform: translateX(20px); }
 .pv-switch input:focus-visible + .pv-slider { outline: 2px solid var(--accent-light); outline-offset: 2px; }
 
-.friend-tag { display: inline-block; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 7px; border-radius: 999px; background: var(--bg-deep); border: 1px solid var(--border-subtle); color: var(--text-muted); vertical-align: middle; margin-left: 6px; }
+.friend-tag { display: inline-block; font-size: 0.62rem; font-weight: 700; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--bg-deep); border: 1px solid var(--border-subtle); color: var(--text-muted); vertical-align: middle; margin-left: 6px; }
 
 /* Private account notice (viewing someone else's private profile) */
 .private-notice { text-align: center; padding: 48px 24px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); margin-bottom: 24px; }
@@ -4964,7 +4934,7 @@ body.imp-open { overflow: hidden; }
 
 .overview-total { text-align: center; line-height: 1.1; }
 .ov-total-num { display: block; font-family: var(--font-display, inherit); font-size: 1.7rem; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.ov-total-lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-muted); font-weight: 600; }
+.ov-total-lbl { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
 
 @media (max-width: 640px) {
     .overview-split { gap: 24px; justify-content: center; }
@@ -4974,11 +4944,11 @@ body.imp-open { overflow: hidden; }
 #collectionOverview .stats-title { font-family: var(--font-display); font-size: 1.5rem; }
 
 /* Custom-list management buttons stay neutral (not the active category accent) */
-#clNewListBtn.btn-primary, #clListFormSubmit.btn-primary { background: #475569; border-color: #475569; color: #fff; box-shadow: none; }
+#clNewListBtn.btn-primary, #clListFormSubmit.btn-primary { background: var(--border); border-color: var(--border); color: #fff; box-shadow: none; }
 #clNewListBtn.btn-primary:hover, #clListFormSubmit.btn-primary:hover { filter: brightness(1.14); transform: translateY(-1px); }
 
 /* Category pills on custom lists + a list-category badge */
-.cl-cat-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; }
+.cl-cat-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.66rem; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid transparent; }
 .cl-cat-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--cc, var(--text-dim)); }
 .cl-cat-badge[data-cat="movie"]  { --cc: var(--cat-movie-light);  color: var(--cat-movie-light);  background: var(--cat-movie-dim); }
 .cl-cat-badge[data-cat="series"] { --cc: var(--cat-series-light); color: var(--cat-series-light); background: var(--cat-series-dim); }
@@ -5032,86 +5002,6 @@ body.imp-open { overflow: hidden; }
 .danger-zone-h { color: var(--red-light); }
 .danger-zone .data-tools-note { color: var(--text-muted); }
 .danger-zone .data-tools-note strong { color: var(--text-secondary); }
-
-/* ══ AURORA - animated gradient-blob atmosphere ═════════════════════════════
-   Moving luminous light in the brand's own colours (the four media hues), used
-   as an environmental background behind content - not inside cards. One reusable
-   system (mountAurora injects the layer + sets intensity per page). Dark theme
-   only; light theme keeps its clean base. See ~/.claude/skills/aurora. */
-
-/* Blob palette per page: the active category's colour dominates (--au-1),
-   with two harmonising brand hues. Neutral pages use the multi-media trio. */
-/* ONE colour per context - all three blobs share a single hue so the background
-   is a single-colour moving glow, never a multi-colour mix. Default/neutral
-   pages (dashboard, library, following, profile, user profile) use plain grey. */
-:root { --au-1: #64748b; --au-2: #64748b; --au-3: #64748b; }
-body[data-page="movies"] { --au-1: #3b82f6; --au-2: #3b82f6; --au-3: #3b82f6; }
-body[data-page="series"] { --au-1: #10b981; --au-2: #10b981; --au-3: #10b981; }
-body[data-page="anime"]  { --au-1: #ec4899; --au-2: #ec4899; --au-3: #ec4899; }
-body[data-page="games"]  { --au-1: #f59e0b; --au-2: #f59e0b; --au-3: #f59e0b; }
-
-.aurora {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-    /* No mix-blend-mode and no filter here: a blended or blurred full-screen
-       layer that animates forever makes the browser re-composite the whole
-       page every frame, which is what made scrolling and clicking feel heavy.
-       Over the dark base, plain alpha gives the same glow. */
-    contain: layout paint;
-    --aurora-mult: 0.55;               /* default = subtle (app/content pages) */
-}
-.aurora[data-i="strong"]   { --aurora-mult: 1; }
-.aurora[data-i="moderate"] { --aurora-mult: 0.66; }
-.aurora[data-i="subtle"]   { --aurora-mult: 0.42; }
-:root[data-theme="light"] .aurora { display: none; }
-
-.aurora-blob {
-    position: absolute;
-    /* The soft edge is drawn by the gradient itself (painted once), not by
-       filter: blur, so the drift is a cheap transform-only animation. */
-    will-change: transform;
-    transition: opacity 0.6s ease;
-}
-.aurora-blob-1 { width: 46vmax; height: 46vmax; top: -14%; left: -12%;  background: radial-gradient(closest-side, var(--au-1) 0%, var(--au-1) 35%, transparent 100%); opacity: calc(0.85 * var(--aurora-mult)); animation: aurora-drift-1 23s ease-in-out infinite; }
-.aurora-blob-2 { width: 38vmax; height: 38vmax; top:   4%; right: -14%; background: radial-gradient(closest-side, var(--au-2) 0%, var(--au-2) 35%, transparent 100%); opacity: calc(0.68 * var(--aurora-mult)); animation: aurora-drift-2 31s ease-in-out infinite; }
-.aurora-blob-3 { width: 32vmax; height: 32vmax; bottom:-16%; left: 26%; background: radial-gradient(closest-side, var(--au-3) 0%, var(--au-3) 35%, transparent 100%); opacity: calc(0.55 * var(--aurora-mult)); animation: aurora-drift-3 19s ease-in-out infinite; }
-
-@keyframes aurora-drift-1 {
-    0%   { transform: translate3d(0, 0, 0); }
-    25%  { transform: translate3d(24%, 14%, 0); }
-    50%  { transform: translate3d(10%, 34%, 0); }
-    75%  { transform: translate3d(-12%, 10%, 0); }
-    100% { transform: translate3d(0, 0, 0); }
-}
-@keyframes aurora-drift-2 {
-    0%   { transform: translate3d(0, 0, 0); }
-    25%  { transform: translate3d(-18%, 20%, 0); }
-    50%  { transform: translate3d(-6%, -14%, 0); }
-    75%  { transform: translate3d(14%, 8%, 0); }
-    100% { transform: translate3d(0, 0, 0); }
-}
-@keyframes aurora-drift-3 {
-    0%   { transform: translate3d(0, 0, 0); }
-    25%  { transform: translate3d(16%, -18%, 0); }
-    50%  { transform: translate3d(-14%, -6%, 0); }
-    75%  { transform: translate3d(8%, 20%, 0); }
-    100% { transform: translate3d(0, 0, 0); }
-}
-
-/* Mobile: recompose (not a cropped desktop) - fewer/softer, lower blur, no overflow. */
-@media (max-width: 640px) {
-    .aurora-blob-1 { width: 78vw; height: 78vw; top: -12%; left: -18%; }
-    .aurora-blob-2 { width: 66vw; height: 66vw; top: 30%; right: -22%; }
-    .aurora-blob-3 { display: none; }   /* two blobs is enough on a phone */
-}
-
-/* Reduced motion: hold a composed, still Aurora (no drift). */
-@media (prefers-reduced-motion: reduce) {
-    .aurora-blob { animation: none !important; }
-}
 
 /* Phone layouts: keep desktop rules above intact. */
 @media (max-width: 600px) {
@@ -5442,8 +5332,6 @@ body[data-page="games"]  { --au-1: #f59e0b; --au-2: #f59e0b; --au-3: #f59e0b; }
 .pf-current-verb {
     font-size: 0.7rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     color: var(--text-dim);
 }
 .pf-current-name {
@@ -5928,8 +5816,6 @@ a.detail-deal-price:focus-visible { color: var(--green-light); text-decoration: 
 .detail-theme-label {
     font-size: 0.7rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--cat-anime-light, var(--text-muted));
 }
 .detail-theme-title {
@@ -5959,8 +5845,6 @@ a.detail-deal-price:focus-visible { color: var(--green-light); text-decoration: 
 .detail-ep-label {
     font-size: 0.7rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--text-muted);
 }
 .detail-ep-body {
@@ -6026,8 +5910,8 @@ a.detail-deal-price:focus-visible { color: var(--green-light); text-decoration: 
 .card-quick-add:focus-visible,
 .card-quick-add.is-owned { opacity: 1; transform: scale(1); }
 
-.card-quick-add:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
-.card-quick-add.is-owned { background: var(--accent); border-color: var(--accent); color: #fff; }
+.card-quick-add:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.card-quick-add.is-owned { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 body[data-page="games"] .card-quick-add:hover,
 body[data-page="games"] .card-quick-add.is-owned { color: var(--cat-game-ink); }
 
@@ -6082,8 +5966,6 @@ body[data-page="games"] .card-quick-add.is-owned { color: var(--cat-game-ink); }
 .qa-row label {
     font-size: 0.74rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--text-muted);
     width: 54px;
     flex-shrink: 0;
@@ -6226,8 +6108,6 @@ body[data-page="games"] .card-quick-add.is-owned { color: var(--cat-game-ink); }
     display: block;
     font-size: 0.74rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--text-muted);
     margin-bottom: 6px;
 }
@@ -6279,9 +6159,9 @@ a { color: var(--accent-light); }
 .btn { transition: background-color .15s, border-color .15s, color .15s, opacity .15s; }
 .btn-primary, .btn-danger, .btn-success, .btn-warning { box-shadow: none; }
 .search-container .btn-primary, .search-bar .btn-primary { box-shadow: none; }
-.btn-primary, .nav-cta, .search-container .btn-primary, .search-bar .btn-primary, .pagination #nextPageBtn { background: color-mix(in srgb, var(--accent) 72%, #000); }
+.btn-primary, .nav-cta, .search-container .btn-primary, .search-bar .btn-primary, .pagination #nextPageBtn { background: var(--accent); color: var(--on-accent); }
 body[data-page="games"] .btn-primary, body[data-page="games"] .nav-cta, body[data-page="games"] .pagination #nextPageBtn { background: var(--cat-game); color: var(--cat-game-ink); }
-.btn-success { background: #047857; }
+.btn-success { background: var(--green); color: var(--ink); }
 .modal, .update-modal, .remove-modal, .close-btn, .cl-modal-overlay, .cl-game-modal-overlay, .cl-game-modal-close-btn { backdrop-filter: none; }
 .btn:hover:not(:disabled) { transform: none; box-shadow: none; }
 .btn:not([class*="btn-"]) { background: var(--bg-deep); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
@@ -6310,11 +6190,11 @@ body[data-page="games"] .btn-primary, body[data-page="games"] .nav-cta, body[dat
 .game-title-link:focus-visible::after { outline: 2px solid var(--accent-light); outline-offset: 4px; }
 .game-card:hover .game-image-wrapper { transform: none; box-shadow: none; }
 .game-image-wrapper { aspect-ratio: 2 / 3; border-radius: var(--radius-md); box-shadow: none; transition: border-color .15s; }
-body[data-page="games"] .game-image { object-fit: contain; object-position: center; }
+
 .game-title { min-height: 2.7em; margin-bottom: 0; overflow-wrap: anywhere; }
 .game-info { padding: 10px 0 0; gap: 5px; }
-.card-quick-add { z-index: 2; width: 44px; height: 44px; border-radius: var(--radius-md); background: #101722; color: #e2e8f0; }
-.card-rating { background: #101722; color: #e2e8f0; border-color: #475569; font-variant-numeric: tabular-nums; }
+.card-quick-add { z-index: 2; width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--ink); color: var(--text-primary); }
+.card-rating { background: var(--ink); color: var(--text-primary); border-color: var(--border); font-variant-numeric: tabular-nums; }
 .rating-scale { opacity: .75; font-size: .7rem; margin-left: 2px; }
 .skel-poster { aspect-ratio: 2 / 3; border-radius: var(--radius-md); }
 .skeleton-card { background: none; border: 0; box-shadow: none; }

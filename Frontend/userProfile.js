@@ -26,11 +26,11 @@ var STATUS_LABEL = {
 };
 
 var STATUS_COLOR = {
-    playing:      '#3498db',
-    completed:    '#2ecc71',
-    plan_to_play: '#9b59b6',
-    on_hold:      '#f39c12',
-    dropped:      '#e74c3c'
+    playing:      'var(--blue)',
+    completed:    'var(--green)',
+    plan_to_play: 'var(--purple)',
+    on_hold:      'var(--amber)',
+    dropped:      'var(--red)'
 };
 
 (async function bootUserProfile() {
@@ -184,7 +184,7 @@ function displayUserProfile(user) {
     viewedUser = user;
     var name = user.display_name || user.username;
     var avatarUrl = user.avatar_url ||
-        'https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=200&background=475569&color=fff&bold=true';
+        'https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=200&background=55426a&color=fff&bold=true';
 
     document.getElementById('profileTitle').textContent     = name;
     document.getElementById('upHandle').textContent         = '@' + user.username;
@@ -323,7 +323,7 @@ function renderCollectionRow(game) {
     var typeText    = (typeof mediaTypeLabel === 'function') ? mediaTypeLabel(mediaType) : mediaType;
     var imgSrc      = game.background_image || '/img/no-image.svg';
 
-    return '<div class="coll-item list-item" data-game-id="' + esc(game.id) + '" role="button" tabindex="0" aria-label="' + esc('View details for ' + (game.name || 'title')) + '">' +
+    return '<div class="coll-item list-item" data-media="' + esc(mediaType) + '" data-game-id="' + esc(game.id) + '" role="button" tabindex="0" aria-label="' + esc('View details for ' + (game.name || 'title')) + '">' +
         '<img src="' + esc(imgSrc) + '" alt="' + esc(game.name || 'Cover') + '" class="coll-item-img" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' +
         '<div class="coll-item-body">' +
             '<div class="coll-item-main">' +
@@ -549,7 +549,7 @@ function upRenderGameRow(g) {
         ? '<span class="status-dot-inline" style="background:' + statusColor + ';"></span><span class="coll-item-status">' + statusLabel + '</span>'
         : '<span class="coll-item-status" style="color:var(--text-dim);">No status</span>';
 
-    return '<div class="coll-item cl-list-item" data-game-id="' + esc(g.game_id) + '" data-ref="' + esc(g.media_ref || g.game_id) + '">' +
+    return '<div class="coll-item cl-list-item" data-media="' + esc(g.media_type || mediaOf(g.media_ref)) + '" data-game-id="' + esc(g.game_id) + '" data-ref="' + esc(g.media_ref || g.game_id) + '">' +
         '<img src="' + imgSrc + '" alt="' + esc(g.name) + '" class="coll-item-img" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' +
         '<div class="coll-item-body">' +
             '<div class="coll-item-main">' +
@@ -914,7 +914,7 @@ async function loadSimilarPeople() {
         list.innerHTML = people.map(function (u) {
             var name = u.display_name || u.username;
             var avatar = u.avatar_url ||
-                'https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=96&background=475569&color=fff&bold=true';
+                'https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=96&background=55426a&color=fff&bold=true';
             return '<a class="pf-person" href="userProfile.html?userId=' + encodeURIComponent(u.id) + '">' +
                 '<img src="' + pfEsc(avatar) + '" alt="" loading="lazy">' +
                 '<span class="pf-person-name">' + pfEsc(name) + '</span>' +

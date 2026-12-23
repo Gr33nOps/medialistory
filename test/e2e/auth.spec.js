@@ -21,8 +21,8 @@ test('sign-in page shows Google and GitHub buttons', async ({ page }) => {
   await expect(page.locator('#oauthSection')).toBeVisible();
 });
 
-test('sign-in page is neutral (brand not blue)', async ({ page }) => {
+test('sign-in page is neutral (no category accent)', async ({ page }) => {
   await page.goto('/auth.html');
-  // neutral accent-light === #94a3b8
-  await expect(page.locator('.auth-header h1')).toHaveCSS('color', 'rgb(148, 163, 184)');
+  // the neutral accent is paper (#f7eedf)
+  await expect(page.locator('#loginForm .btn-primary')).toHaveCSS('background-color', 'rgb(247, 238, 223)');
 });

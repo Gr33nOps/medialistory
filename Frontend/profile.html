@@ -9,26 +9,26 @@
     <script>try{if(localStorage.getItem('theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="experience.css">
     <!-- seo:start -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="mask-icon" href="/favicon.svg" color="#3b82f6">
-    <meta name="theme-color" content="#0b1220">
+    <link rel="mask-icon" href="/favicon.svg" color="#5b9df9">
+    <meta name="theme-color" content="#1c1524">
     <!-- seo:end -->
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <div id="main-content" tabindex="-1" class="container">
-        <nav class="navbar" id="appNav" data-active="profile" data-brand="MediaListory" data-page-title="My Profile" data-page-sub="A little about you. A lot about what you love."></nav>
+        <nav class="navbar" id="appNav" data-active="profile" data-brand="MediaListory" data-page-title="My Profile" data-page-sub="Your membership card, your Top 10s, and your account settings."></nav>
         <h1 class="sr-only">My profile</h1>
 
         <div class="profile-section">
-            <div id="profileDisplay" class="profile-content"><div class="profile-intro"><p class="eyebrow">Your corner of the story</p><h2 id="profileGreeting">Your profile</h2><p id="profileBio" class="pf-bio" hidden></p><a id="publicProfileLink" class="profile-public-link" href="friends.html">View public profile ↗</a></div>
+            <div id="profileDisplay" class="profile-content"><div class="member-card"><div class="profile-intro"><h2 id="profileGreeting">Your profile</h2><p id="profileBio" class="pf-bio" hidden></p><a id="publicProfileLink" class="profile-public-link" href="friends.html">View public profile</a></div>
                 <div class="profile-avatar-section">
                     <div class="profile-avatar">
-                        <img id="displayAvatar" src="" alt="Profile Avatar" onerror="this.src='https://ui-avatars.com/api/?name=User&size=200&background=3b82f6&color=fff&bold=true'">
+                        <img id="displayAvatar" src="" alt="Profile Avatar" onerror="this.src='https://ui-avatars.com/api/?name=User&size=200&background=55426a&color=fff&bold=true'">
                     </div>
                     <div class="profile-stats">
                         <div class="stat-item">
@@ -66,12 +66,13 @@
                     </div>
                 </div>
 
+                </div>
                 <div class="profile-actions">
                     <button id="editProfileBtn" class="btn btn-primary">Edit Profile</button>
                     <button id="changePasswordBtn" class="btn btn-secondary">Change Password</button>
                 </div>
 
-                <details class="data-tools"><summary>Import, export &amp; backup <span>Keep your stories with you</span></summary>
+                <details class="data-tools"><summary>Import, export &amp; backup <span>Move your library in or out</span></summary>
                     <div class="data-tools-row">
                         <button id="importDataBtn" class="btn btn-secondary" type="button">Import a list</button>
                         <div class="data-export">
@@ -135,7 +136,7 @@
                 <form id="editProfileForm">
                     <div class="edit-avatar-section">
                         <div class="profile-avatar">
-                            <img id="editAvatarPreview" src="" alt="Profile Avatar" onerror="this.src='https://ui-avatars.com/api/?name=User&size=200&background=3b82f6&color=fff&bold=true'">
+                            <img id="editAvatarPreview" src="" alt="Profile Avatar" onerror="this.src='https://ui-avatars.com/api/?name=User&size=200&background=55426a&color=fff&bold=true'">
                         </div>
                         <div class="avatar-input-group">
                             <label>Profile picture</label>

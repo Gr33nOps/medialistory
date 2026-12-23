@@ -57,7 +57,7 @@ function timeAgo(dateStr) {
 
 function avatarFor(user, size) {
     return user.avatar_url ||
-        `https://ui-avatars.com/api/?name=${encodeURIComponent(user.display_name || user.username || 'User')}&size=${size || 80}&background=475569&color=fff&bold=true`;
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(user.display_name || user.username || 'User')}&size=${size || 80}&background=55426a&color=fff&bold=true`;
 }
 
 // ── Activity feed ─────────────────────────────────────────────────────────
@@ -113,7 +113,7 @@ function displayActivity(items) {
             ? `<img class="activity-thumb" src="${esc(a.media.background_image)}" alt="" loading="lazy">`
             : `<span class="activity-thumb activity-thumb-empty"></span>`;
         return `<a class="activity-item" href="${href}">
-            <img class="activity-avatar" src="${avatarFor(a.user, 64)}" alt="" onerror="this.src='https://ui-avatars.com/api/?name=User&size=64&background=475569&color=fff&bold=true'">
+            <img class="activity-avatar" src="${avatarFor(a.user, 64)}" alt="" onerror="this.src='https://ui-avatars.com/api/?name=User&size=64&background=55426a&color=fff&bold=true'">
             <span class="activity-text">
                 <span class="activity-line"><span class="activity-user">${esc(name)}</span> ${verb}</span>
                 <span class="activity-time">${timeAgo(a.updated_at)}</span>
@@ -157,7 +157,7 @@ function displayRequests(reqs) {
     count.textContent = `${reqs.length} pending`;
     list.innerHTML = reqs.map(u => `
         <div class="friend-item" data-user-id="${u.id}">
-            <img src="${avatarFor(u, 80)}" alt="" class="friend-avatar" onerror="this.src='https://ui-avatars.com/api/?name=User&size=80&background=475569&color=fff&bold=true'">
+            <img src="${avatarFor(u, 80)}" alt="" class="friend-avatar" onerror="this.src='https://ui-avatars.com/api/?name=User&size=80&background=55426a&color=fff&bold=true'">
             <div class="friend-info">
                 <div class="friend-name">${esc(u.display_name || u.username)}</div>
                 <div class="friend-username">@${esc(u.username)} · wants to follow you</div>
@@ -236,7 +236,7 @@ function renderUserCard(user, { showFollowedSince = false } = {}) {
     return `
         <div class="friend-item" data-user-id="${user.id}">
             <img src="${avatarFor(user, 80)}" alt="${esc(user.display_name || user.username)}" class="friend-avatar"
-                 onerror="this.src='https://ui-avatars.com/api/?name=User&size=80&background=475569&color=fff&bold=true'">
+                 onerror="this.src='https://ui-avatars.com/api/?name=User&size=80&background=55426a&color=fff&bold=true'">
             <div class="friend-info">
                 <a class="friend-name" href="userProfile.html?userId=${encodeURIComponent(user.id)}">${esc(user.display_name || user.username)}</a> ${privateTag}
                 <div class="friend-username">@${esc(user.username)}</div>

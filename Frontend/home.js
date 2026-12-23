@@ -174,7 +174,7 @@ function showConnectionError(detail) {
     if (!container) return;
     container.innerHTML =
         '<div style="display:flex;justify-content:center;align-items:center;min-height:100vh;flex-direction:column;gap:20px;padding:20px;">' +
-            '<h2 style="color:#ff6b6b;">Connection Error</h2>' +
+            '<h2>Connection Error</h2>' +
             '<p style="color:#fff;text-align:center;">' +
                 esc(detail || 'Unable to connect to the server. Please make sure the backend is running.') +
             '</p>' +
