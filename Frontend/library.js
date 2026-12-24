@@ -219,6 +219,12 @@ function initCollectionTab() {
         var preselect = document.querySelector('.media-tab[data-media="' + urlMedia + '"]');
         if (preselect) preselect.click();
     }
+    // "See all" on the home shelves does the same for a status.
+    var urlStatus = new URLSearchParams(location.search).get('status');
+    if (['playing', 'plan_to_play', 'completed', 'on_hold', 'dropped'].indexOf(urlStatus) !== -1) {
+        var statusTab = document.querySelector('.status-tab[data-status="' + urlStatus + '"]');
+        if (statusTab) statusTab.click();
+    }
 
     loadMyGames();
 }

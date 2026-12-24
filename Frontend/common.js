@@ -1228,7 +1228,7 @@
     var name = String(it.name || 'Untitled'), h = 7;
     for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
     var cover = it.img && !/no-image/.test(it.img) ? spineCover(it.img) : '';
-    var size = cover ? (name.length > 9 ? 's' : 'l') : name.length > 26 ? 's' : name.length > 14 ? 'm' : 'l';
+    var size = cover ? (name.length > 30 ? 'xs' : name.length > 9 ? 's' : 'l') : name.length > 26 ? 's' : name.length > 14 ? 'm' : 'l';
     var width = cover ? 76 + (h % 4) * 4 : (size === 'l' ? 48 : 40) + (h % 4) * 5;
     var media = it.media || mediaOf(it.ref);
     var label = name + (MEDIA_WORD[media] ? ', ' + MEDIA_WORD[media] : '') + (hasScore(it) ? ', scored ' + it.score : '');
@@ -1237,7 +1237,7 @@
       ' style="--w:' + width + 'px;--h:' + (cover ? 82 + ((h >>> 7) % 6) * 3 : 72 + ((h >>> 7) % 6) * 4) + '%"' +
       ' href="title.html?ref=' + encodeURIComponent(it.ref) + '">' +
       (cover ? '<img class="spine-art" src="' + esc(cover) + '" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.parentNode.classList.remove(\'has-cover\');this.remove()">' : '') +
-      '<span class="spine-text"><span>' + esc(cover ? shortName(name, 32) : name) + '</span></span>' +
+      '<span class="spine-text"><span>' + esc(cover ? spineName(name) : name) + '</span></span>' +
       (hasScore(it) ? '<span class="spine-score">' + esc(it.score) + '</span>' : '') + '</a>';
   }
   // Spines are under 90px wide, so TMDB's smaller poster is plenty.
@@ -1247,6 +1247,20 @@
     if (name.length <= max) return name;
     var cut = name.slice(0, max - 1), space = cut.lastIndexOf(' ');
     return (space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s:,.-]+$/, '') + '…';
+  }
+  // What a spine says when the name is too long for it. In a series the start
+  // is what every title shares, so the part after the colon is the one to keep.
+  // "Part 2" alone says nothing, so that keeps the words leading up to it.
+  function spineName(name) {
+    var max = 42;
+    if (name.length <= max) return name;
+    var colon = name.lastIndexOf(': ');
+    if (colon < 0) return shortName(name, max);
+    var tail = name.slice(colon + 2);
+    if (tail.length > 5 && !/^(part|chapter|season|episode|vol|volume|act|book)\b/i.test(tail)) return shortName(tail, max);
+    var words = name.split(' ');
+    while (words.length > 1 && words.join(' ').length > max - 8) words.shift();
+    return '…' + words.join(' ');
   }
   function spinesHtml(items) { return items.map(spineHtml).join(''); }
   // The same spines over as many shelves as they need. Each peg draws its own
@@ -1410,6 +1424,7 @@
     global.addEventListener('resize', function () { clearTimeout(trayTimer); trayTimer = setTimeout(placeTray, 120); });
   }
   global.mediaOf = mediaOf;
+  global.spineName = spineName;
   global.spinesHtml = spinesHtml;
   global.spineWallHtml = spineWallHtml;
   global.shelfGroupsHtml = shelfGroupsHtml;
@@ -1419,7 +1434,7 @@
   // wrap it with edge fades + prev/next arrows. Idempotent; call after render.
   function enhanceScrollers(root) {
     var scope = root || document;
-    scope.querySelectorAll('.dash-scroller, .face-row, .spine-row, .detail-cast, .detail-similar, .detail-shots, .detail-series, .person-gallery, .people-strip').forEach(function (sc) {
+    scope.querySelectorAll('.dash-scroller, .face-row, .spine-row, .pf-top, .detail-cast, .detail-similar, .detail-shots, .detail-series, .person-gallery, .people-strip').forEach(function (sc) {
       if (sc.parentNode && sc.parentNode.classList.contains('scroller')) return;
       var wrap = document.createElement('div');
       wrap.className = 'scroller';

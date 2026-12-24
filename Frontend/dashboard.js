@@ -93,8 +93,8 @@
     host.innerHTML =
       (now.length ? bayHtml('bayNow', 'In progress', now.length, '<div class="face-row">' + now.slice(0, 16).map(faceHtml).join('') + '</div>') : '') +
       '<div class="bay-pair">' +
-        bayHtml('bayNext', 'Up next', next.length, spineRow(next.slice(0, 40).map(toSpine), slotHtml('movies.html', 'Add a title'))) +
-        bayHtml('bayDone', 'Finished', done.length, spineRow(done.slice(0, 40).map(toSpine), done.length ? '' : slotHtml('library.html', 'Nothing yet'))) +
+        bayHtml('bayNext', 'Up next', next.length, spineRow(next.slice(0, 40).map(toSpine), next.length > 40 ? slotHtml('library.html?status=plan_to_play', 'See all ' + next.length) : slotHtml('movies.html', 'Add a title'))) +
+        bayHtml('bayDone', 'Finished', done.length, spineRow(done.slice(0, 40).map(toSpine), done.length > 40 ? slotHtml('library.html?status=completed', 'See all ' + done.length) : done.length ? '' : slotHtml('library.html', 'Nothing yet'))) +
       '</div>';
     var pick = document.getElementById('dashPick');
     if (pick) pick.hidden = next.length < 2;

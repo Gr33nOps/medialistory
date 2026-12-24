@@ -189,6 +189,7 @@ document.addEventListener('change', function (e) {
     if (e.target && e.target.id === 'discoverSort') loadDiscover();
 });
 
+const offered = new Set();
 function displayDiscover(users) {
     const list = document.getElementById('discoverList');
     if (!list) return;
@@ -196,7 +197,13 @@ function displayDiscover(users) {
         list.innerHTML = '<div class="empty-state"><p>No other members yet.</p><p>As people join, they will show up here to follow.</p></div>';
         return;
     }
-    list.innerHTML = users.map(u => renderUserCard(u)).join('');
+    // People you already follow are listed beside this. Anyone followed from here
+    // during this visit stays put, so the button can still be undone.
+    const fresh = users.filter(u => u.relationship !== 'following' || offered.has(u.id));
+    fresh.forEach(u => offered.add(u.id));
+    list.innerHTML = fresh.length
+        ? fresh.map(u => renderUserCard(u)).join('')
+        : '<div class="empty-state"><p>You already follow everyone here.</p><p>New members will show up as they join.</p></div>';
 }
 
 // ── User search ───────────────────────────────────────────────────────────
