@@ -1227,14 +1227,26 @@
   function spineHtml(it) {
     var name = String(it.name || 'Untitled'), h = 7;
     for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-    var size = name.length > 26 ? 's' : name.length > 14 ? 'm' : 'l';
-    var width = (size === 'l' ? 48 : 40) + (h % 4) * 5;
+    var cover = it.img && !/no-image/.test(it.img) ? spineCover(it.img) : '';
+    var size = cover ? (name.length > 9 ? 's' : 'l') : name.length > 26 ? 's' : name.length > 14 ? 'm' : 'l';
+    var width = cover ? 76 + (h % 4) * 4 : (size === 'l' ? 48 : 40) + (h % 4) * 5;
+    var media = it.media || mediaOf(it.ref);
+    var label = name + (MEDIA_WORD[media] ? ', ' + MEDIA_WORD[media] : '') + (hasScore(it) ? ', scored ' + it.score : '');
     shelfItems[it.ref] = it;
-    return '<a class="spine" data-media="' + esc(it.media || mediaOf(it.ref)) + '" data-size="' + size + '" data-v="' + ((h >>> 4) % 3) + '" data-ref="' + esc(it.ref) + '"' +
-      ' style="--w:' + width + 'px;--h:' + (72 + ((h >>> 7) % 6) * 4) + '%"' +
+    return '<a class="spine' + (cover ? ' has-cover' : '') + '" aria-label="' + esc(label) + '" data-media="' + esc(media) + '" data-size="' + size + '" data-v="' + ((h >>> 4) % 3) + '" data-ref="' + esc(it.ref) + '"' +
+      ' style="--w:' + width + 'px;--h:' + (cover ? 82 + ((h >>> 7) % 6) * 3 : 72 + ((h >>> 7) % 6) * 4) + '%"' +
       ' href="title.html?ref=' + encodeURIComponent(it.ref) + '">' +
-      '<span class="spine-text"><span>' + esc(name) + '</span></span>' +
-      (hasScore(it) ? '<span class="spine-score"><span class="sr-only">, scored </span>' + esc(it.score) + '</span>' : '') + '</a>';
+      (cover ? '<img class="spine-art" src="' + esc(cover) + '" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.parentNode.classList.remove(\'has-cover\');this.remove()">' : '') +
+      '<span class="spine-text"><span>' + esc(cover ? shortName(name, 32) : name) + '</span></span>' +
+      (hasScore(it) ? '<span class="spine-score">' + esc(it.score) + '</span>' : '') + '</a>';
+  }
+  // Spines are under 90px wide, so TMDB's smaller poster is plenty.
+  function spineCover(url) { return String(url).replace(/(image\.tmdb\.org\/t\/p\/)w\d+\//, '$1w185/'); }
+  // Cuts a long name after a whole word; the preview shows it in full.
+  function shortName(name, max) {
+    if (name.length <= max) return name;
+    var cut = name.slice(0, max - 1), space = cut.lastIndexOf(' ');
+    return (space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s:,.-]+$/, '') + '…';
   }
   function spinesHtml(items) { return items.map(spineHtml).join(''); }
   // The same spines over as many shelves as they need. Each peg draws its own
@@ -1295,6 +1307,7 @@
     var it = spine && shelfItems[spine.dataset.ref];
     if (!it) return false;
     closeTray();
+    hidePeek();
     openSpine = spine;
     tray = document.createElement('section');
     tray.className = 'tray';
@@ -1309,6 +1322,34 @@
     var box = tray.getBoundingClientRect();
     if (box.bottom > global.innerHeight - 80) tray.scrollIntoView({ block: 'nearest', behavior: prefersStill() ? 'auto' : 'smooth' });
     return true;
+  }
+  // Pointing at a spine, or tabbing to it, holds its cover up beside the shelf.
+  // Purely visual: the link's own label already says the same things.
+  var peek = null, peekTimer = 0;
+  function dropPeek() { if (peek) { peek.remove(); peek = null; } }
+  function hidePeek() { clearTimeout(peekTimer); dropPeek(); }
+  // Waits for a pause, so running along the shelf never covers the next case
+  // and a shelf that scrolls to the focused one has settled.
+  function peekSoon(spine) { hidePeek(); peekTimer = setTimeout(function () { showPeek(spine); }, 260); }
+  function showPeek(spine) {
+    hidePeek();
+    var it = shelfItems[spine.dataset.ref];
+    if (!it || spine === openSpine || !spine.isConnected) return;
+    var media = it.media || mediaOf(it.ref);
+    var facts = [MEDIA_WORD[media], it.status ? statusLabel(it.status) : it.year, hasScore(it) ? it.score + '/10' : ''].filter(Boolean);
+    peek = document.createElement('div');
+    peek.className = 'peek';
+    peek.dataset.media = media;
+    peek.setAttribute('aria-hidden', 'true');
+    peek.innerHTML = '<img src="' + esc(it.img || '/img/no-image.svg') + '" alt="" onerror="this.src=\'/img/no-image.svg\'">' +
+      '<strong>' + esc(it.name || 'Untitled') + '</strong><span>' + esc(facts.join(', ')) + '</span>';
+    document.body.appendChild(peek);
+    var at = spine.getBoundingClientRect();
+    if (at.bottom < 0 || at.top > global.innerHeight) { hidePeek(); return; }
+    var w = peek.offsetWidth, high = peek.offsetHeight, gap = 12;
+    var left = at.right + gap + w < global.innerWidth ? at.right + gap : at.left - gap - w;
+    peek.style.left = Math.max(8, left) + 'px';
+    peek.style.top = Math.max(8, Math.min(at.top, global.innerHeight - high - 8)) + 'px';
   }
   function prefersStill() { return !global.matchMedia || global.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   // Runs a finger along the shelf and stops on one case.
@@ -1348,6 +1389,23 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && tray && (tray.contains(document.activeElement) || document.activeElement === openSpine)) closeTray(true);
     });
+    if (global.matchMedia && global.matchMedia('(hover: hover)').matches) {
+      document.addEventListener('mouseover', function (e) {
+        var spine = e.target.closest && e.target.closest('.spine[data-ref]');
+        if (!spine) hidePeek();
+        else if (!spine.contains(e.relatedTarget)) peekSoon(spine);
+      });
+      document.addEventListener('mouseleave', hidePeek);
+      document.addEventListener('focusin', function (e) {
+        if (e.target.matches('.spine[data-ref]:focus-visible')) peekSoon(e.target); else hidePeek();
+      });
+      global.addEventListener('scroll', function () {
+        dropPeek();
+        // Tabbing can scroll the shelf; show the preview once it stops.
+        var at = document.activeElement;
+        if (at && at.matches('.spine[data-ref]:focus-visible')) peekSoon(at);
+      }, { passive: true, capture: true });
+    }
     var trayTimer = 0;
     global.addEventListener('resize', function () { clearTimeout(trayTimer); trayTimer = setTimeout(placeTray, 120); });
   }

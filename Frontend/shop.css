@@ -94,7 +94,7 @@
 .spine[data-media="anime"] .spine-text { padding-bottom: 54px; }
 .spine[data-media="movie"][data-v="1"]:has(.spine-score) .spine-text { padding-bottom: 8px; height: 70%; }
 [data-tray] .spine { cursor: pointer; }
-.spine-wall { --row: 280px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 3px; overflow: clip; overflow-clip-margin: 0; }
+.spine-wall { --row: 336px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 3px; overflow: clip; overflow-clip-margin: 0; }
 .peg { position: relative; display: flex; align-items: flex-end; height: var(--row); margin-bottom: calc(var(--ledge) + 14px); }
 .peg::after { content: ''; position: absolute; top: 100%; left: -4px; width: 100vw; height: var(--ledge); background: linear-gradient(var(--shelf) calc(100% - var(--ledge-lip)), var(--shelf-edge) 0); pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -104,6 +104,27 @@
 }
 .spine.is-out { transform: translateY(-14px); }
 @media (hover: hover) { [data-tray] .spine:hover { transform: translateY(-9px); } [data-tray] .spine.is-out:hover { transform: translateY(-14px); } }
+
+/* The cover sits at the head of its spine, so a title is known by its art. */
+.spine.has-cover { flex-direction: column; width: calc(var(--w) - var(--slim, 0px)); }
+.spine-row .spine.has-cover:is(:hover, :focus-visible) { width: calc(var(--w) - var(--slim, 0px)); }
+.spine-art { flex: none; display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px 3px 0 0; background: var(--ink); }
+.spine.has-cover .spine-text { flex: 1; width: 100%; min-height: 0; height: auto; margin: 0; padding: 12px 0 10px; box-shadow: none; }
+.spine.has-cover[data-media="series"] .spine-text { padding-top: 24px; background-position: 0 6px, 0 13px; }
+.spine.has-cover[data-media="game"] .spine-text { padding-top: 20px; background-size: 100% 10px; }
+.spine.has-cover[data-media="anime"] .spine-text { padding-bottom: 20px; background-size: 100% 12px; }
+.spine.has-cover .spine-text > span { white-space: normal; text-overflow: clip; text-wrap: balance; }
+.spine.has-cover[data-size="s"] .spine-text { font-size: .9rem; line-height: 1.22; }
+.spine.has-cover .spine-score { top: 6px; right: 6px; bottom: auto; left: auto; translate: none; }
+.spine.has-cover:focus-visible { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+
+/* Held up beside the shelf while you point at a spine. */
+.peek { --case: var(--shelf); position: fixed; z-index: 60; display: grid; width: 176px; padding-bottom: 12px; border-radius: 4px 6px 6px 4px; background: var(--case); color: var(--ink); box-shadow: 0 14px 34px rgb(0 0 0 / .45); overflow: hidden; pointer-events: none; }
+.peek[data-media="movie"] { --case: var(--cat-movie); } .peek[data-media="series"] { --case: var(--cat-series); }
+.peek[data-media="anime"] { --case: var(--cat-anime); } .peek[data-media="game"] { --case: var(--cat-game); }
+.peek img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; background: var(--ink); }
+.peek strong { padding: 10px 12px 0; font-size: 1.02rem; line-height: 1.22; overflow-wrap: anywhere; }
+.peek span { padding: 4px 12px 0; font-size: .88rem; font-weight: 600; }
 
 .tray { --case: var(--shelf); position: relative; flex: 1 0 100%; display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 24px; align-items: center; width: 100%; padding: 0 24px 0 0; margin: 0 0 30px; border-radius: 0 0 8px 8px; background: var(--case); color: var(--ink); overflow: hidden; }
 .tray[data-media="movie"] { --case: var(--cat-movie); } .tray[data-media="series"] { --case: var(--cat-series); }
@@ -144,7 +165,7 @@
 :root[data-theme="light"] .bay-count { background: var(--ink); color: #fff; }
 .bay .scroller, .bay > .spine-row { margin-inline: -20px; }
 .bay-pair .bay + .bay .scroller { margin-left: -20px; }
-.bay .spine-row { --row: 272px; padding-inline: 20px; }
+.bay .spine-row { --row: 336px; padding-inline: 20px; }
 .bay .tray { width: auto; margin: 0 -20px; border-radius: 0; border-top: var(--ledge) solid var(--shelf); }
 .bay-pair .bay + .bay .tray { margin-left: -20px; }
 .face-row { display: flex; align-items: stretch; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-left: 20px; }
@@ -427,11 +448,11 @@ body:has(#upProfileSection) .profile-floor { margin-top: 28px; }
   .bookcase { margin-inline: calc(var(--gutter) * -1); border-inline-width: 0; border-radius: 0; }
   .bay, .bay-pair .bay + .bay { padding: 16px var(--gutter) var(--ledge); }
   .bay { min-height: 0; } .bay .scroller, .bay-pair .bay + .bay .scroller, .bay > .spine-row { margin-inline: calc(var(--gutter) * -1); }
-  .bay .spine-row { --row: 244px; padding-inline: var(--gutter); }
+  .bay .spine-row { --row: 316px; --slim: 8px; padding-inline: var(--gutter); }
   .bay .tray, .bay-pair .bay + .bay .tray { margin-inline: calc(var(--gutter) * -1); }
   .face { flex-basis: 146px; } .face:last-child .face-cover { width: 126px; }
   .face:first-child { flex-basis: 152px; } .face:first-child .face-cover { margin-left: var(--gutter); } .face:first-child .face-tag { padding-left: var(--gutter); }
-  .spine-wall { --row: 244px; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+  .spine-wall { --row: 316px; --slim: 8px; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
   .peg:first-child::after, .peg::after { left: calc(var(--gutter) * -1); }
   .tray { grid-template-columns: 104px minmax(0, 1fr); gap: 14px; padding-right: 14px; align-items: start; }
   .spine-wall .tray { flex-basis: calc(100% + var(--gutter) * 2); width: calc(100% + var(--gutter) * 2); margin-inline: calc(var(--gutter) * -1); border-radius: 0; }
