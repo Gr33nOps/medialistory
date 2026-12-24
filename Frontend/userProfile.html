@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="experience.css">
+    <link rel="stylesheet" href="shop.css">
     <!-- seo:start -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="mask-icon" href="/favicon.svg" color="#5b9df9">
@@ -25,8 +26,8 @@
         <nav class="navbar" id="appNav" data-active="" data-brand="MediaListory"></nav>
         <h1 class="sr-only">User profile</h1>
 
-        <div class="profile-section" id="upProfileSection">
-            <div class="pf-banner" id="upBanner" aria-hidden="true"></div>
+        <div class="shop-floor profile-floor">
+        <div class="rail profile-section" id="upProfileSection">
             <div class="profile-content up-content member-card">
                 <div class="up-identity">
                     <div class="profile-avatar">
@@ -80,6 +81,8 @@
             </div>
         </div>
 
+        <div class="floor-main">
+        <div class="pf-banner" id="upBanner" aria-hidden="true"></div>
         <div id="privateNotice" class="private-notice" hidden>
             <div class="private-notice-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -131,6 +134,10 @@
                     <div class="list-header-actions">
                         <label class="sr-only" for="userGamesSearch">Search this collection</label>
                         <input type="text" id="userGamesSearch" class="search-input" placeholder="Search titles…" aria-label="Search this collection">
+                        <div class="view-switch" role="group" aria-label="View">
+                            <button type="button" data-view="shelf" aria-pressed="true">Shelf</button>
+                            <button type="button" data-view="list" aria-pressed="false">List</button>
+                        </div>
                         <label class="sr-only" for="userGamesSort">Sort titles</label>
                         <select id="userGamesSort" class="filter-select" aria-label="Sort titles">
                             <option value="recently_added">Recently Added</option>
@@ -166,6 +173,8 @@
             </div>
         </div>
 
+        </div>
+        </div>
 
         <div class="cl-game-modal-overlay" id="clGameModal">
             <div class="cl-game-modal-box">

@@ -116,6 +116,14 @@ function initPage() {
         displayUserGames(sortGames(userGamesCache));
     });
 
+    document.querySelectorAll('.view-switch [data-view]').forEach(function (b, _, all) {
+        b.addEventListener('click', function () {
+            currentView = b.dataset.view;
+            all.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+            displayUserGames(sortGames(userGamesCache));
+        });
+    });
+
     document.querySelectorAll('#tab-collection .status-tab').forEach(function(tab) {
         tab.addEventListener('click', function() {
             document.querySelectorAll('#tab-collection .status-tab').forEach(function(t) { t.classList.remove('active'); });
@@ -287,7 +295,9 @@ function updateUpMediaCounts() {
     });
 }
 
+var currentView = 'shelf';
 function displayUserGames(games) {
+    if (window.MGLShelf) window.MGLShelf.close();
     var container = document.getElementById('userGamesList');
     var filtered  = games;
 
@@ -313,6 +323,12 @@ function displayUserGames(games) {
         return;
     }
 
+    if (currentView === 'shelf' && typeof shelfGroupsHtml === 'function') {
+        container.innerHTML = shelfGroupsHtml(filtered.map(function (g) {
+            return { ref: g.id, name: g.name, img: g.background_image, media: g.media_type || 'game', score: g.score, status: g.status, note: g.notes };
+        }));
+        return;
+    }
     container.innerHTML = filtered.map(function(game) { return renderCollectionRow(game); }).join('');
 }
 

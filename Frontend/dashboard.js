@@ -1,16 +1,11 @@
-/* Home dashboard: a personal control panel, not a trending page.
+/* Home: the front of the shop.
 
-   Everything a signed-in user sees below the hero comes from ONE bulk fetch
-   (/api/user/games) plus a handful of small, capped calls for the sections
-   that need data this app doesn't already have client-side (similar taste,
-   friends' activity, trending, upcoming). Movies, shows, anime and games are
-   never merged into one mixed feed - each stays in its own column, because
-   they are different kinds of thing and mixing them just makes both harder
-   to scan.
-
-   Section order: what the user is in the middle of, what they've rated
-   lately, a small social read, then discovery (trending, then upcoming) -
-   each category kept side by side rather than blended. */
+   Signed in, the first thing you meet is your own bookcase: what you're in the
+   middle of faces out, what you've planned and what you've finished stand
+   spine-out beside each other. It all comes from ONE bulk fetch (/api/user/games).
+   Below it: what friends took off the shelf, the charts (one per category, never
+   merged, because they are different kinds of thing), and what's out next by date.
+   Signed out, the bookcase holds what is popular right now. */
 (function () {
   var API = (typeof API_BASE === 'string' && API_BASE) ? API_BASE : '/api';
   // Every data call goes through apiFetch so it drives the top progress bar
@@ -24,8 +19,6 @@
   var user = (typeof getStoredUser === 'function') ? getStoredUser() : null;
 
   var PAGE_FOR = { movie: 'movies.html', series: 'series.html', anime: 'anime.html', game: 'home.html' };
-  var CAT_FOR = { movie: 'movies', series: 'series', anime: 'anime', game: 'games' };
-  var LABEL_SINGULAR = { movie: 'Movie', series: 'Show', anime: 'Anime', game: 'Game' };
   var LABEL_PLURAL = { movie: 'Movies', series: 'Shows', anime: 'Anime', game: 'Games' };
   var CAT_ORDER = ['movie', 'series', 'anime', 'game'];
 
@@ -34,44 +27,6 @@
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
-  }
-
-  function catBadge(mediaType) {
-    return '<span class="cl-cat-badge" data-cat="' + mediaType + '">' + esc(LABEL_SINGULAR[mediaType] || 'Game') + '</span>';
-  }
-
-  // Poster card shared by Recent ratings (the user's own score) and
-  // Trending/Upcoming (the catalog rating) - same visual language either way.
-  function posterCard(item) {
-    var ref = item.id;
-    var overlay = '';
-    if (item.userScore != null) {
-      var word = (typeof window.scoreWord === 'function') ? window.scoreWord(item.userScore) : '';
-      overlay = '<span class="card-rating" title="Your score">' + esc(item.userScore) + (word ? ' · ' + esc(word) : '') + '</span>';
-    } else if (item.rating) {
-      overlay = '<span class="card-rating">★ ' + esc(Number(item.rating).toFixed(1)) + '</span>';
-    }
-    var media = typeof window.mediaOf === 'function' ? window.mediaOf(ref) : '';
-    return '<a class="dash-card" data-media="' + media + '" href="title.html?ref=' + encodeURIComponent(ref) + '" title="' + esc(item.name) + '">' +
-      '<div class="dash-card-poster">' +
-        '<img src="' + esc(item.background_image || '/img/no-image.svg') + '" alt="' + esc(item.name) + '" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' + overlay +
-      '</div>' +
-      '<span class="dash-card-name">' + esc(item.name) + '</span>' +
-    '</a>';
-  }
-
-  function rowShell(title, inner, cat, link) {
-    var head = '<h2 class="dash-row-title">' + esc(title) + '</h2>' +
-      (link ? '<a class="dash-row-link" href="' + link.href + '">' + esc(link.text) + '</a>' : '');
-    return '<section class="dash-row"' + (cat ? ' data-cat="' + cat + '"' : '') + '>' +
-      (link ? '<div class="dash-section-head">' + head + '</div>' : head) +
-      '<div class="dash-scroller">' + inner + '</div>' +
-    '</section>';
-  }
-
-  function skelRow() {
-    var one = '<div class="dash-card"><div class="dash-card-poster skeleton"></div></div>';
-    return new Array(8).join(one) + one;
   }
 
   // ── Hero ─────────────────────────────────────────────────────────────────
@@ -89,25 +44,67 @@
     }).join('') + '</nav>';
   }
 
-  // The hero's shelf. Signed in, it holds your own most recent titles; signed
-  // out, what is popular right now. The last slot is always an invitation.
-  function shelfHtml(items) {
+  // ── The bookcase ─────────────────────────────────────────────────────────
+  function toSpine(g) {
+    var mt = g.media_type || 'game';
+    var episodic = (mt === 'series' || mt === 'anime') && g.episode_count;
+    return {
+      ref: g.media_ref, name: g.name, img: g.background_image, media: mt, score: g.score, status: g.status,
+      progress: g.progress, episodes: episodic ? g.episode_count : 0, note: g.notes,
+      actions: g.status === 'plan_to_play'
+        ? '<button type="button" class="btn dash-start" data-id="' + esc(g.game_id) + '">Start it now</button>' : ''
+    };
+  }
+  function byRecent(a, b) { return new Date(b.updated_at || 0) - new Date(a.updated_at || 0); }
+  function withStatus(status) { return libCache.filter(function (g) { return g.status === status; }).sort(byRecent); }
+
+  // One compartment of the bookcase: a label, then a row of cases.
+  function bayHtml(id, title, count, inner, extra) {
+    return '<section class="bay" id="' + id + '" data-tray><div class="bay-head"><h2 class="bay-title">' + esc(title) + '</h2>' +
+      (count ? '<span class="bay-count">' + count + '</span>' : '') + (extra || '') + '</div>' + inner + '</section>';
+  }
+  function spineRow(items, slot) {
     var draw = typeof window.spinesHtml === 'function' ? window.spinesHtml : null;
-    if (!draw) return '';
-    return '<div class="spine-row">' + draw(items) +
-      '<a class="spine-slot" href="' + (isGuest ? 'auth.html' : 'movies.html') + '"><span>' + (isGuest ? 'Yours next' : 'Add a title') + '</span></a></div>';
+    return draw ? '<div class="spine-row">' + draw(items) + (slot || '') + '</div>' : '';
   }
-  function fillShelf(items) {
-    var shelf = document.getElementById('dashShelf');
-    if (!shelf) return;
-    shelf.innerHTML = shelfHtml(items);
-    if (typeof window.enhanceScrollers === 'function') window.enhanceScrollers(shelf);
+  function slotHtml(href, text) { return '<a class="spine-slot" href="' + href + '"><span>' + esc(text) + '</span></a>'; }
+
+  // A case facing out, with its price tag on the shelf edge below it.
+  function faceHtml(g) {
+    var mt = g.media_type || 'game';
+    var href = 'title.html?ref=' + encodeURIComponent(g.media_ref);
+    var episodic = (mt === 'series' || mt === 'anime') && g.episode_count;
+    var at = g.progress || 0;
+    var where = episodic ? 'Ep. ' + at + ' of ' + esc(g.episode_count) : (mt === 'game' ? 'Playing' : 'Watching');
+    return '<div class="face" data-media="' + mt + '">' +
+      '<a class="face-cover" href="' + href + '" tabindex="-1" aria-hidden="true"><img src="' + esc(g.background_image || '/img/no-image.svg') + '" alt="" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' +
+        (episodic ? '<span class="face-bar"><span style="width:' + Math.min(100, Math.round(at / g.episode_count * 100)) + '%"></span></span>' : '') + '</a>' +
+      '<div class="face-tag"><a class="face-name" href="' + href + '">' + esc(g.name) + '</a><span class="face-where">' + where + '</span>' +
+        (episodic && at < g.episode_count
+          ? '<button type="button" class="face-plus dash-plus" data-id="' + esc(g.game_id) + '" aria-label="Mark one more episode of ' + esc(g.name) + ' watched" title="Watched one more">+1</button>' : '') +
+      '</div></div>';
   }
-  function libraryShelf() {
-    return libCache.slice()
-      .sort(function (a, b) { return new Date(b.updated_at || 0) - new Date(a.updated_at || 0); })
-      .slice(0, 40)
-      .map(function (g) { return { ref: g.media_ref, name: g.name, img: g.background_image, media: g.media_type || 'game' }; });
+
+  function renderBookcase() {
+    var host = document.getElementById('dashShelf');
+    if (!host) return;
+    var now = withStatus('playing'), next = withStatus('plan_to_play'), done = withStatus('completed');
+    if (!libCache.length) { return; }
+    host.innerHTML =
+      (now.length ? bayHtml('bayNow', 'In progress', now.length, '<div class="face-row">' + now.slice(0, 16).map(faceHtml).join('') + '</div>') : '') +
+      '<div class="bay-pair">' +
+        bayHtml('bayNext', 'Up next', next.length, spineRow(next.slice(0, 40).map(toSpine), slotHtml('movies.html', 'Add a title'))) +
+        bayHtml('bayDone', 'Finished', done.length, spineRow(done.slice(0, 40).map(toSpine), done.length ? '' : slotHtml('library.html', 'Nothing yet'))) +
+      '</div>';
+    var pick = document.getElementById('dashPick');
+    if (pick) pick.hidden = next.length < 2;
+    if (typeof window.enhanceScrollers === 'function') window.enhanceScrollers(host);
+  }
+  function guestShelf(items) {
+    var host = document.getElementById('dashShelf');
+    if (!host) return;
+    host.innerHTML = bayHtml('bayGuest', 'Popular right now', 0, spineRow(items, slotHtml('auth.html', 'Yours next')));
+    if (typeof window.enhanceScrollers === 'function') window.enhanceScrollers(host);
   }
 
   function renderHero(weekCount, byCat) {
@@ -122,77 +119,70 @@
           '<a class="btn btn-primary" href="auth.html">Create a free account</a>' +
           '<a class="btn btn-secondary" href="movies.html">Browse without an account</a>' +
         '</div>' +
-      '</div><div class="dash-shelf" id="dashShelf"></div>';
+      '</div><div class="bookcase" id="dashShelf"><div class="bay"></div></div>';
       return;
     }
     var name = (user && (user.display_name || user.username)) || 'back';
     var total = byCat ? (byCat.movie + byCat.series + byCat.anime + byCat.game) : 0;
+    var canPick = withStatus('plan_to_play').length > 1;
     var sub;
     if (weekCount > 0) {
-      sub = 'You’ve finished ' + weekCount + (weekCount === 1 ? ' title' : ' titles') + ' this week. Pick up where you left off, or find something new below.';
+      sub = 'You’ve finished ' + weekCount + (weekCount === 1 ? ' title' : ' titles') + ' this week.' + (canPick ? ' Can’t choose what’s next? Let the shelf decide.' : ' Pick up where you left off, or find something new below.');
     } else if (!total) {
       sub = 'Your library is empty. Search for something you’ve watched or played to start tracking it.';
     } else {
-      sub = 'Pick up where you left off, or find something new below.';
+      sub = 'Pick up where you left off, or ' + (canPick ? 'let the shelf choose for you.' : 'find something new below.');
     }
     el.innerHTML = '<div class="dash-hero-inner">' +
       '<h2 class="dash-hero-title">Welcome back, ' + esc(name) + '</h2>' +
       '<p class="dash-hero-sub">' + esc(sub) + '</p>' +
       (total ? catCountsHtml(byCat) : '') +
-      '<div class="dash-hero-cta"><a class="btn btn-primary" href="library.html">Open my library</a></div>' +
-    '</div><div class="dash-shelf" id="dashShelf"></div>';
-    fillShelf(libraryShelf());
+      '<div class="dash-hero-cta"><button type="button" class="btn btn-primary" id="dashPick" hidden>Pick something for me</button>' +
+        '<a class="btn btn-secondary" href="library.html">Open my library</a></div>' +
+    '</div>' + (libCache.length ? '<div class="bookcase" id="dashShelf"></div>' : '');
+    renderBookcase();
   }
   // Small public seam for the real DOM renderer used by unit tests.
   window.renderDashboardHeroForTest = renderHero;
 
-  // ── Continue (in-progress, every category) ──────────────────────────────
   var libCache = [];
 
-  function continueItems() {
-    return libCache
-      .filter(function (g) { return g.status === 'playing'; })
-      .sort(function (a, b) { return new Date(b.updated_at) - new Date(a.updated_at); })
-      .slice(0, 12);
+  // Refreshes the bookcase after a change without losing your place in a row.
+  function refreshBookcase() {
+    var row = document.querySelector('#bayNow .face-row'), left = row ? row.scrollLeft : 0;
+    if (window.MGLShelf) window.MGLShelf.close();
+    renderBookcase();
+    row = document.querySelector('#bayNow .face-row');
+    if (row) row.scrollLeft = left;
   }
 
-  function continueCardHtml(g) {
-    var mt = g.media_type || 'game';
-    var hasEpisodes = (mt === 'series' || mt === 'anime') && g.episode_count;
-    var infoHtml;
-    if (hasEpisodes) {
-      var prog = g.progress || 0;
-      var pct = Math.min(100, Math.round(prog / g.episode_count * 100));
-      infoHtml = '<div class="dash-upnext-prog">' +
-          '<span class="coll-progress-bar"><span class="coll-progress-fill" style="width:' + pct + '%"></span></span>' +
-          '<span class="coll-progress-text">' + prog + ' / ' + g.episode_count + ' eps</span>' +
-        '</div>' +
-        (prog < g.episode_count
-          ? '<button type="button" class="btn btn-primary btn-sm dash-plus" data-id="' + esc(g.game_id) + '">+1 episode</button>'
-          : '');
-    } else {
-      infoHtml = '<div class="dash-upnext-status">In progress</div>';
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#dashPick') || !window.MGLShelf) return;
+    var btn = e.target.closest('#dashPick');
+    btn.disabled = true;
+    window.MGLShelf.pick(document.getElementById('bayNext')).then(function () { btn.disabled = false; });
+  });
+
+  document.addEventListener('click', async function (e) {
+    var btn = e.target.closest('.dash-start');
+    if (!btn) return;
+    var g = libCache.find(function (x) { return String(x.game_id) === btn.dataset.id; });
+    if (!g) return;
+    btn.disabled = true;
+    try {
+      var r = await api('/user/games/' + encodeURIComponent(g.game_id), {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'playing', score: g.score == null ? null : g.score })
+      });
+      if (!r.ok) throw new Error('not saved');
+      g.status = 'playing'; g.updated_at = new Date().toISOString();
+      refreshBookcase();
+      if (typeof toast === 'function') toast('“' + g.name + '” moved to In progress.', 'success');
+    } catch (_) {
+      btn.disabled = false;
+      if (typeof toast === 'function') toast('Could not move that. Please try again.', 'error');
     }
-    return '<div class="dash-upnext-card" data-media="' + mt + '">' +
-      '<a class="dash-upnext-poster" href="title.html?ref=' + encodeURIComponent(g.media_ref) + '" title="' + esc(g.name) + '">' +
-        '<img src="' + esc(g.background_image || '/img/no-image.svg') + '" alt="' + esc(g.name) + '" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' +
-      '</a>' +
-      '<div class="dash-upnext-info">' +
-        catBadge(mt) +
-        '<a class="dash-upnext-name" href="title.html?ref=' + encodeURIComponent(g.media_ref) + '">' + esc(g.name) + '</a>' +
-        infoHtml +
-      '</div>' +
-    '</div>';
-  }
-
-  function renderContinue() {
-    var host = document.getElementById('dashContinue');
-    if (!host) return;
-    var items = continueItems();
-    if (!items.length) { host.innerHTML = ''; return; }
-    host.innerHTML = '<section class="dash-row"><h2 class="dash-row-title">Continue</h2>' +
-      '<div class="dash-upnext">' + items.map(continueCardHtml).join('') + '</div></section>';
-  }
+  });
 
   document.addEventListener('click', async function (e) {
     var btn = e.target.closest('.dash-plus');
@@ -213,7 +203,9 @@
       });
       if (r.ok) {
         g.progress = next; g.status = status; g.updated_at = new Date().toISOString();
-        renderContinue();
+        refreshBookcase();
+        var again = document.querySelector('.dash-plus[data-id="' + id + '"]');
+        if (again) again.focus({ preventScroll: true });
         if (typeof toast === 'function') toast(next >= g.episode_count ? '“' + g.name + '” completed!' : 'Marked episode ' + next, 'success');
       } else {
         btn.disabled = false;
@@ -239,35 +231,19 @@
     }).length;
   }
 
-  // ── Recent ratings ───────────────────────────────────────────────────────
-  function renderRatings() {
-    var host = document.getElementById('dashRatings');
-    if (!host) return;
-    var rated = libCache
-      .filter(function (g) { return g.score != null; })
-      .sort(function (a, b) { return new Date(b.updated_at) - new Date(a.updated_at); })
-      .slice(0, 14);
-    if (!rated.length) { host.innerHTML = ''; return; }
-    var cards = rated.map(function (g) {
-      return posterCard({ id: g.media_ref, name: g.name, background_image: g.background_image, userScore: Number(g.score) });
-    }).join('');
-    host.innerHTML = rowShell('Recent ratings', cards, null, { href: 'profile.html', text: 'Your profile' });
-    if (typeof window.enhanceScrollers === 'function') window.enhanceScrollers(host);
-  }
-
-  // ── Social: similar taste + friends' activity, small and skippable ──────
-  function activityVerb(a) {
-    var title = '<strong>' + esc(a.media.name) + '</strong>';
-    var isGame = a.media.media_type === 'game';
-    if (a.score != null) return 'rated ' + title + ' ' + a.score + '/10';
-    if (a.status === 'completed') return (isGame ? 'finished playing ' : 'finished watching ') + title;
+  // ── Friends' picks: covers with a handwritten-card style note on them ────
+  function pickLine(a) {
+    if (a.score != null) return 'rated it ' + esc(a.score) + '/10';
+    if (a.status === 'completed') return 'finished it';
     if (a.status === 'playing') {
-      if (isGame) return 'is playing ' + title;
       var episodic = a.media.media_type === 'series' || a.media.media_type === 'anime';
-      if (episodic && a.progress && a.media.episode_count) return 'is on episode ' + a.progress + ' of ' + a.media.episode_count + ' of ' + title;
-      return 'is watching ' + title;
+      if (episodic && a.progress) return 'is on episode ' + esc(a.progress);
+      return a.media.media_type === 'game' ? 'is playing it' : 'is watching it';
     }
-    return 'added ' + title;
+    return 'saved it for later';
+  }
+  function avatarOf(u, size) {
+    return u.avatar_url || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(u.display_name || u.username) + '&size=' + size + '&background=55426a&color=fff&bold=true');
   }
 
   function timeAgo(iso) {
@@ -287,74 +263,55 @@
     if (!host) return;
     var results = await Promise.all([
       api('/discover/similar?limit=6').then(function (r) { return r.ok ? r.json() : { users: [] }; }).catch(function () { return { users: [] }; }),
-      api('/following/activity?limit=5').then(function (r) { return r.ok ? r.json() : { activity: [] }; }).catch(function () { return { activity: [] }; })
+      api('/following/activity?limit=10').then(function (r) { return r.ok ? r.json() : { activity: [] }; }).catch(function () { return { activity: [] }; })
     ]);
     var people = results[0].users || [];
     var activity = results[1].activity || [];
     if (!people.length && !activity.length) { host.innerHTML = ''; return; }
 
+    var picksHtml = activity.length
+      ? '<div class="picks"><h2 class="dash-row-title">Friends’ picks</h2><div class="dash-scroller pick-row">' + activity.map(function (a) {
+          var name = a.user.display_name || a.user.username;
+          var href = a.media.media_ref ? 'title.html?ref=' + encodeURIComponent(a.media.media_ref) : (PAGE_FOR[a.media.media_type] || 'home.html');
+          return '<a class="dash-card pick" data-media="' + esc(a.media.media_type || 'game') + '" href="' + href + '">' +
+            '<span class="dash-card-poster"><img src="' + esc(a.media.background_image || '/img/no-image.svg') + '" alt="" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' +
+              '<span class="talker"><img src="' + esc(avatarOf(a.user, 64)) + '" alt=""><span><strong>' + esc(name) + '</strong> ' + pickLine(a) + '</span></span></span>' +
+            '<span class="dash-card-name">' + esc(a.media.name) + '<span class="dash-card-sub">' + timeAgo(a.updated_at) + '</span></span></a>';
+        }).join('') + '</div></div>'
+      : '';
     var peopleHtml = people.length
-      ? '<div class="dash-social-panel"><h3 class="dash-social-h">People with similar taste</h3>' +
-          '<div class="pf-people">' + people.map(function (u) {
-            var name = u.display_name || u.username;
-            var avatar = u.avatar_url || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=96&background=55426a&color=fff&bold=true');
-            return '<a class="pf-person" href="userProfile.html?userId=' + encodeURIComponent(u.id) + '">' +
-              '<img src="' + esc(avatar) + '" alt="" loading="lazy">' +
-              '<span class="pf-person-name">' + esc(name) + '</span>' +
-              '<span class="pf-person-pct">' + Number(u.similarity.percent) + '%</span>' +
-            '</a>';
-          }).join('') + '</div></div>'
+      ? '<div class="taste"><h2 class="dash-row-title">Same taste as you</h2><ul class="taste-list">' + people.slice(0, 5).map(function (u) {
+          var name = u.display_name || u.username, pct = Number(u.similarity.percent) || 0;
+          return '<li><a href="userProfile.html?userId=' + encodeURIComponent(u.id) + '"><img src="' + esc(avatarOf(u, 96)) + '" alt="" loading="lazy">' +
+            '<span class="taste-name">' + esc(name) + '</span><span class="taste-pct">' + pct + '% match</span></a></li>';
+        }).join('') + '</ul></div>'
       : '';
-
-    var activityHtml = activity.length
-      ? '<div class="dash-social-panel"><h3 class="dash-social-h">Friends are up to</h3>' +
-          activity.slice(0, 5).map(function (a) {
-            var name = a.user.display_name || a.user.username;
-            var href = a.media.media_ref ? 'title.html?ref=' + encodeURIComponent(a.media.media_ref) : (PAGE_FOR[a.media.media_type] || 'home.html');
-            var thumb = a.media.background_image
-              ? '<img class="activity-thumb" src="' + esc(a.media.background_image) + '" alt="" loading="lazy">'
-              : '<span class="activity-thumb activity-thumb-empty"></span>';
-            return '<a class="activity-item" href="' + href + '">' +
-              '<img class="activity-avatar" src="' + esc(a.user.avatar_url || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=64&background=55426a&color=fff&bold=true')) + '" alt="">' +
-              '<span class="activity-text">' +
-                '<span class="activity-line"><span class="activity-user">' + esc(name) + '</span> ' + activityVerb(a) + '</span>' +
-                '<span class="activity-time">' + timeAgo(a.updated_at) + '</span>' +
-              '</span>' + thumb + '</a>';
-          }).join('') + '</div>'
-      : '';
-
-    host.innerHTML = '<section class="dash-row"><div class="dash-social">' + peopleHtml + activityHtml + '</div></section>';
+    host.innerHTML = '<section class="dash-row friends-floor">' + picksHtml + peopleHtml + '</section>';
+    if (typeof window.enhanceScrollers === 'function') window.enhanceScrollers(host);
   }
 
-  // ── Trending & Upcoming: All/Movies/Shows/Anime/Games tabs over one row ──
-  // Same shape drives both - only the request body (and heading) differ - so
-  // one setup function serves both sections instead of two near-duplicate
-  // copies. Every category is fetched once up front; switching tabs re-renders
-  // from what's already in hand, no extra request per click.
+  // ── Charts and release calendar ──────────────────────────────────────────
   var SOURCES = [
     { cat: 'movie',  endpoint: '/tmdb/movies' },
     { cat: 'series', endpoint: '/tmdb/series' },
     { cat: 'anime',  endpoint: '/kitsu/anime' },
     { cat: 'game',   endpoint: '/igdb/games' }
   ];
-  var TAB_ORDER = ['all', 'movie', 'series', 'anime', 'game'];
-  var TAB_LABEL = { all: 'All', movie: 'Movies', series: 'Shows', anime: 'Anime', game: 'Games' };
-
   function normalizeList(cat, arr) {
     if (!Array.isArray(arr)) return [];
     if (cat === 'game') {
       return arr.map(function (g) {
         var cover = (g.cover && g.cover.url) ? ('https:' + String(g.cover.url).replace('t_thumb', 't_cover_big')) : (g.background_image || null);
-        return { id: 'igdb_' + g.id, name: g.name, background_image: cover, rating: g.total_rating ? Number((g.total_rating / 20).toFixed(1)) : null };
+        return { id: 'igdb_' + g.id, name: g.name, background_image: cover, rating: g.total_rating ? Number((g.total_rating / 20).toFixed(1)) : null,
+          released: g.first_release_date ? new Date(g.first_release_date * 1000).toISOString() : (g.released || null) };
       }).filter(function (x) { return x.name && x.background_image; });
     }
     return arr.map(function (m) {
-      return { id: m.id, name: m.name, background_image: m.background_image, rating: m.rating };
+      return { id: m.id, name: m.name, background_image: m.background_image, rating: m.rating, released: m.released };
     }).filter(function (x) { return x.name && x.background_image; });
   }
 
-  // Round-robin across categories so the "All" tab reads as one mixed shelf
-  // rather than four blocks glued together.
+  // Round-robin across categories, so a mixed shelf really is mixed.
   function interleave(lists) {
     var out = [];
     var max = Math.max.apply(null, lists.map(function (l) { return l.length; }).concat([0]));
@@ -362,67 +319,68 @@
     return out;
   }
 
-  function initDiscoverySection(hostId, title, bodyExtra, onLoaded) {
-    var host = document.getElementById(hostId);
-    if (!host) return;
-    var listsByCat = {};
-    var activeTab = 'all';
-
-    function itemsFor(tab) {
-      if (tab === 'all') return interleave(CAT_ORDER.map(function (c) { return listsByCat[c] || []; })).slice(0, 20);
-      return (listsByCat[tab] || []).slice(0, 20);
-    }
-
-    function renderRow() {
-      var section = host.querySelector('.dash-row');
-      var scroller = host.querySelector('.dash-scroller');
-      if (!section || !scroller) return;
-      // Neutral on All; the selected category's own color otherwise - reuses
-      // the same [data-cat] accent tokens the nav tabs use, so the active tab
-      // pill and the row's title dot pick up the right color automatically.
-      if (activeTab === 'all') delete section.dataset.cat;
-      else section.dataset.cat = CAT_FOR[activeTab];
-      var items = itemsFor(activeTab);
-      scroller.innerHTML = items.length ? items.map(posterCard).join('') : '<p class="dash-empty">Nothing to show yet.</p>';
-      if (typeof window.enhanceScrollers === 'function') window.enhanceScrollers(host);
-      host.querySelectorAll('.dash-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.cat === activeTab); });
-    }
-
-    host.innerHTML = '<section class="dash-row"><h2 class="dash-row-title">' + esc(title) + '</h2>' +
-      '<div class="dash-tabs">' + TAB_ORDER.map(function (t) {
-        return '<button type="button" class="dash-tab' + (t === 'all' ? ' active' : '') + '" data-cat="' + t + '">' + esc(TAB_LABEL[t]) + '</button>';
-      }).join('') + '</div>' +
-      '<div class="dash-scroller">' + skelRow() + '</div></section>';
-
-    host.querySelectorAll('.dash-tab').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        if (activeTab === btn.dataset.cat) return;
-        activeTab = btn.dataset.cat;
-        renderRow();
-      });
-    });
-
-    Promise.all(SOURCES.map(function (s) {
-      var body = Object.assign({ limit: 20 }, bodyExtra);
-      return api(s.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  function fetchLists(extra) {
+    return Promise.all(SOURCES.map(function (s) {
+      return api(s.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ limit: 20 }, extra)) })
         .then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
     })).then(function (results) {
-      SOURCES.forEach(function (s, i) { listsByCat[s.cat] = normalizeList(s.cat, results[i]); });
-      var anyData = CAT_ORDER.some(function (c) { return (listsByCat[c] || []).length; });
-      if (!anyData) { host.innerHTML = ''; return; }
-      renderRow();
-      if (onLoaded) onLoaded(interleave(CAT_ORDER.map(function (c) { return (listsByCat[c] || []).slice(0, 8); })));
+      var lists = {};
+      SOURCES.forEach(function (s, i) { lists[s.cat] = normalizeList(s.cat, results[i]); });
+      return lists;
     });
+  }
+
+  // Four wall charts, one per aisle. The order is the catalogue's own
+  // popularity ranking, which is why these rows are numbered.
+  function chartHtml(cat, items) {
+    if (!items.length) return '';
+    return '<section class="chart" data-media="' + cat + '"><h3 class="chart-head"><a href="' + PAGE_FOR[cat] + '">' + LABEL_PLURAL[cat] + '</a></h3><ol>' +
+      items.slice(0, 5).map(function (it, i) {
+        return '<li><a href="title.html?ref=' + encodeURIComponent(it.id) + '"><span class="chart-rank" aria-hidden="true">' + (i + 1) + '</span>' +
+          '<img src="' + esc(it.background_image) + '" alt="" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' +
+          '<span class="chart-text"><span class="chart-name">' + esc(it.name) + '</span>' +
+            (it.rating ? '<span class="chart-rating">★ ' + esc(Number(it.rating).toFixed(1)) + ' out of 5</span>' : '') + '</span></a></li>';
+      }).join('') + '</ol></section>';
   }
 
   function loadTrending() {
-    initDiscoverySection('dashTrending', 'Trending now', { sort: 'popularity' }, isGuest && function (items) {
-      fillShelf(items.map(function (it) { return { ref: it.id, name: it.name, img: it.background_image }; }));
+    var host = document.getElementById('dashTrending');
+    if (!host) return;
+    host.innerHTML = '<section class="dash-row"><h2 class="dash-row-title">Trending now</h2><div class="charts">' +
+      CAT_ORDER.map(function (c) { return '<div class="chart chart-wait skeleton" data-media="' + c + '"></div>'; }).join('') + '</div></section>';
+    fetchLists({ sort: 'popularity' }).then(function (lists) {
+      var html = CAT_ORDER.map(function (c) { return chartHtml(c, lists[c]); }).join('');
+      if (!html) { host.innerHTML = ''; return; }
+      host.querySelector('.charts').innerHTML = html;
+      if (isGuest) guestShelf(interleave(CAT_ORDER.map(function (c) { return lists[c].slice(0, 8); })).map(function (it) {
+        return { ref: it.id, name: it.name, img: it.background_image, year: it.released ? String(it.released).slice(0, 4) : '' };
+      }));
     });
   }
 
+  // What's out next, in the order it arrives.
   function loadUpcoming() {
-    initDiscoverySection('dashUpcoming', 'Popular upcoming', { comingSoon: true });
+    var host = document.getElementById('dashUpcoming');
+    if (!host) return;
+    fetchLists({ comingSoon: true }).then(function (lists) {
+      var today = new Date().toISOString().slice(0, 10);
+      var items = interleave(CAT_ORDER.map(function (c) { return lists[c]; }))
+        .filter(function (it) { return it.released && String(it.released).slice(0, 10) >= today; })
+        .slice(0, 24)
+        .sort(function (a, b) { return String(a.released) < String(b.released) ? -1 : 1; });
+      if (!items.length) { host.innerHTML = ''; return; }
+      var thisYear = today.slice(0, 4);
+      host.innerHTML = '<section class="dash-row"><h2 class="dash-row-title">Coming soon</h2><div class="dash-scroller release-row">' + items.map(function (it) {
+        // Release dates are calendar days, so they are read as UTC to stay put.
+        var on = new Date(String(it.released).slice(0, 10) + 'T00:00:00Z');
+        var month = on.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }), year = String(on.getUTCFullYear());
+        return '<a class="dash-card release" data-media="' + window.mediaOf(it.id) + '" href="title.html?ref=' + encodeURIComponent(it.id) + '">' +
+          '<span class="release-date"><span class="release-day">' + on.getUTCDate() + '</span><span>' + month + (year !== thisYear ? ' ' + year : '') + '</span></span>' +
+          '<span class="dash-card-poster"><img src="' + esc(it.background_image) + '" alt="" loading="lazy" onerror="this.src=\'/img/no-image.svg\'"></span>' +
+          '<span class="dash-card-name">' + esc(it.name) + '</span></a>';
+      }).join('') + '</div></section>';
+      if (typeof window.enhanceScrollers === 'function') window.enhanceScrollers(host);
+    });
   }
 
   // ── Boot ─────────────────────────────────────────────────────────────────
@@ -433,8 +391,6 @@
       var d = await r.json();
       libCache = d.games || [];
       renderHero(completedThisWeek(), computeCatCounts());
-      renderContinue();
-      renderRatings();
     } catch (_) {
       renderHero(0, null);
     }

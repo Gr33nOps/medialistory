@@ -97,13 +97,15 @@ const igdb = titles.map((t, i) => ({ id: i + 1, name: t.name, first_release_date
         const ratio = await page.locator('.game-image-wrapper').first().evaluate(el => el.clientWidth / el.clientHeight);
         assert(Math.abs(ratio - 2 / 3) < .015, 'Poster ratio');
         await page.locator('#filterBtn').click();
-        await page.locator('#genre').selectOption('Adventure');
         await fit('filters ' + route + ' ' + width);
-        await page.locator('#applyFiltersBtn').click();
+        await page.locator('#filterBtn').click();
+        // Genres hang in the aisle beside the shelves and apply in one press.
+        await page.locator('.aisle-sign', { hasText: 'Adventure' }).click();
         await page.locator('.browse-token').waitFor();
         assert.equal(await page.locator('#filterBtn').getAttribute('aria-expanded'), 'false');
         await page.locator('.browse-token').click();
         assert.equal(await page.locator('.browse-token').count(), 0);
+        assert.equal(await page.locator('.aisle-sign[aria-pressed="true"]').textContent(), 'All genres');
         await page.locator('.game-title-link').first().waitFor();
         await page.locator('.card-quick-add').first().click();
         await page.locator('.quick-add-panel').waitFor();
@@ -142,13 +144,20 @@ const igdb = titles.map((t, i) => ({ id: i + 1, name: t.name, first_release_date
           if (width <= 600) {
             const categoryWidths = await page.locator('.media-tab').evaluateAll(tabs => tabs.map(tab => tab.getBoundingClientRect().width));
             assert(Math.max(...categoryWidths) - Math.min(...categoryWidths) < 1, 'Library category buttons have equal widths');
-            assert.equal(await page.locator('.overview-split').isVisible(), false);
-            await page.locator('#overviewToggle').click();
-            assert.equal(await page.locator('.overview-split').isVisible(), true);
-            await page.locator('#overviewToggle').click();
           }
-          await page.locator('#viewToggleBtn').click();
-          await fit('library grid ' + width);
+          // Taking a case off the shelf opens it in place; Escape puts it back.
+          await page.locator('.spine-wall .spine').first().focus();
+          await page.keyboard.press('Enter');
+          await page.locator('#shelfTray .update-btn').waitFor();
+          await fit('case open ' + width);
+          await page.locator('#shelfTray .tray-close').focus();
+          await page.keyboard.press('Escape');
+          assert.equal(await page.locator('#shelfTray').count(), 0);
+          assert.equal(await page.evaluate(() => document.activeElement.classList.contains('spine')), true);
+          for (const view of ['grid', 'list', 'shelf']) {
+            await page.locator('.view-switch [data-view="' + view + '"]').click();
+            await fit('library ' + view + ' ' + width);
+          }
           await page.locator('#tabBtnLists').click();
           await fit('custom lists ' + width);
           await shot('custom-lists-' + width);

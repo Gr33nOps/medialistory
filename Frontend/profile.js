@@ -428,14 +428,20 @@ function formatDate(dateString) {
 }
 
 function showEditMode() {
-    document.getElementById('profileDisplay').classList.add('hidden');
-    document.getElementById('profileEdit').classList.remove('hidden');
+    // The card stays on the counter while its details are changed beside it.
+    var form = document.getElementById('profileEdit');
+    form.classList.remove('hidden');
+    document.getElementById('editProfileBtn').disabled = true;
     document.getElementById('editMessage').innerHTML = '';
+    document.getElementById('editDisplayName').focus({ preventScroll: true });
+    form.scrollIntoView({ block: 'start' });
 }
 
 function showDisplayMode() {
     document.getElementById('profileEdit').classList.add('hidden');
-    document.getElementById('profileDisplay').classList.remove('hidden');
+    var editBtn = document.getElementById('editProfileBtn');
+    editBtn.disabled = false;
+    editBtn.focus({ preventScroll: true });
 }
 
 async function handleProfileUpdate(e) {
