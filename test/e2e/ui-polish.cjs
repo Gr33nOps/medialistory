@@ -9,8 +9,10 @@ const base = process.env.BASE_URL || 'http://localhost:8787';
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) throw new Error('Use a local server for this verification.');
 const output = process.env.UI_SCREENSHOTS;
 const poster = '/img/no-image.svg';
+// The first title has no artwork, so its spine falls back to the plain one.
+const art = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><path fill="#5b9dfa" d="M0 0h200v300H0z"/></svg>');
 const user = { id: 1, username: 'mediafan', display_name: 'Alex Rivera', email: 'alex@example.test', created_at: '2024-01-01', avatar_url: poster, is_private: false };
-const titles = Array.from({ length: 24 }, (_, i) => ({ id: 'tmdb_movie_' + (i + 1), name: i ? 'A Journey Beyond the Stars ' + (i + 1) : 'The Extraordinary Adventures of a Very Long Movie Title', background_image: poster, released: '2024-01-12', rating: 4.2, media_type: 'movie', description: 'A thoughtful journey through unfamiliar worlds. '.repeat(14), genres: [{ name: 'Adventure' }], runtime: 124, provider_id: i + 1, provider: 'tmdb' }));
+const titles = Array.from({ length: 24 }, (_, i) => ({ id: 'tmdb_movie_' + (i + 1), name: i ? 'A Journey Beyond the Stars ' + (i + 1) : 'The Extraordinary Adventures of a Very Long Movie Title', background_image: i ? art : poster, released: '2024-01-12', rating: 4.2, media_type: 'movie', description: 'A thoughtful journey through unfamiliar worlds. '.repeat(14), genres: [{ name: 'Adventure' }], runtime: 124, provider_id: i + 1, provider: 'tmdb' }));
 const games = titles.map((t, i) => ({ ...t, game_id: i + 1, media_ref: t.id, status: ['playing', 'completed', 'plan_to_play'][i % 3], score: 8, note: 'A memorable story.', updated_at: '2026-09-01', added_at: '2026-08-01' }));
 const igdb = titles.map((t, i) => ({ id: i + 1, name: t.name, first_release_date: 1700000000, rating: 84, summary: t.description, genres: t.genres }));
 
@@ -146,7 +148,15 @@ const igdb = titles.map((t, i) => ({ id: i + 1, name: t.name, first_release_date
             assert(Math.max(...categoryWidths) - Math.min(...categoryWidths) < 1, 'Library category buttons have equal widths');
           }
           // Taking a case off the shelf opens it in place; Escape puts it back.
-          await page.locator('.spine-wall .spine').first().focus();
+          // Every case with artwork shows it and says what it is; pausing on one with
+          // the keyboard holds up a larger preview.
+          const spines = page.locator('.spine-wall .spine');
+          assert.equal(await page.locator('.spine-wall .spine-art').count(), await spines.count() - 1);
+          assert.ok((await spines.first().getAttribute('aria-label')).length > 0);
+          await spines.first().focus();
+          await page.keyboard.press('Shift+Tab');
+          await page.keyboard.press('Tab');
+          if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) await page.locator('.peek').waitFor();
           await page.keyboard.press('Enter');
           await page.locator('#shelfTray .update-btn').waitFor();
           await fit('case open ' + width);
