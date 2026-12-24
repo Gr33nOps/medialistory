@@ -173,3 +173,17 @@ test('mobile navigation keeps drawer links inactive until the menu is opened', (
   assert.equal(drawer.hasAttribute('inert'), true);
   dom.window.close();
 });
+
+test('a spine keeps the part of a long name that tells it apart', () => {
+  const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/library.html', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.MGL_SENTRY_DSN = 'disabled';
+  w.eval(fs.readFileSync(path.join(frontend, 'common.js'), 'utf8'));
+  assert.equal(w.spineName('Alien'), 'Alien');
+  assert.equal(w.spineName('Harry Potter and the Goblet of Fire'), 'Harry Potter and the Goblet of Fire');
+  assert.equal(w.spineName('Pirates of the Caribbean: The Curse of the Black Pearl'), 'The Curse of the Black Pearl');
+  assert.equal(w.spineName('Harry Potter and the Deathly Hallows: Part 2'), '…and the Deathly Hallows: Part 2');
+  const long = w.spineName('The Assassination of Jesse James by the Coward Robert Ford');
+  assert.ok(long.length <= 42 && long.endsWith('…'));
+  dom.window.close();
+});

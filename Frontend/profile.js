@@ -213,6 +213,17 @@ async function startAccountLink(provider, button) {
 }
 
 async function loadProfile() {
+    var auth = { headers: { 'Authorization': `Bearer ${authToken}` } };
+    showManagersLoading();
+    loadTopMedia();
+    showStatsSkeleton();
+    // Asked for together; nothing here depends on the profile itself.
+    var lists = Promise.all([
+        fetch(`${API_BASE}/user/games`, auth),
+        fetch(`${API_BASE}/followers`, auth),
+        fetch(`${API_BASE}/following`, auth)
+    ]);
+    lists.catch(function () { /* handled where it is awaited */ });
     try {
         var profileResponse = await fetch(`${API_BASE}/user/profile`, {
             headers: { 'Authorization': `Bearer ${authToken}` }
@@ -224,13 +235,7 @@ async function loadProfile() {
             clearProfileSkeleton();
         }
 
-        showStatsSkeleton();
-
-        var results = await Promise.all([
-            fetch(`${API_BASE}/user/games`,  { headers: { 'Authorization': `Bearer ${authToken}` } }),
-            fetch(`${API_BASE}/followers`,    { headers: { 'Authorization': `Bearer ${authToken}` } }),
-            fetch(`${API_BASE}/following`,    { headers: { 'Authorization': `Bearer ${authToken}` } })
-        ]);
+        var results = await lists;
 
         var gamesData     = await results[0].json();
         var followersData = await results[1].json();
@@ -746,8 +751,18 @@ function initProfileManagers(games) {
     mgCurrentPinned = mgLibrary.filter(function (g) { return g.show_on_profile; }).map(mgRef);
 
     renderCurrent();
-    loadTopMedia();
     wireManagers();
+}
+
+/* Both sections stand in place from the start, so nothing looks empty (or jumps)
+   while the titles are on their way. */
+function showManagersLoading() {
+    ['top', 'current'].forEach(function (which) {
+        var wrap = document.getElementById(which + 'Manager');
+        var shelf = document.getElementById(which + 'Showcase');
+        if (wrap) wrap.hidden = false;
+        if (shelf) shelf.innerHTML = '<div class="pf-loading" role="status"><span class="sr-only">Loading titles</span>' + '<span class="skeleton"></span>'.repeat(6) + '</div>';
+    });
 }
 
 function wireManagers() {
@@ -789,13 +804,13 @@ function wireManagers() {
 
 /* Read-only display (both sections use it): a horizontal poster scroller, the
    same component the home dashboard rows are built from. */
-function mgShowcase(items, emptyMsg) {
+function mgShowcase(items, emptyMsg, ranked) {
     if (!items.length) return '<p class="pf-empty">' + mgEsc(emptyMsg) + '</p>';
-    return '<div class="dash-scroller">' + items.map(function (it) {
+    return '<div class="dash-scroller">' + items.map(function (it, i) {
         var ref = it.media_ref || it.ref || mgRef(it);
         var img = it.background_image || it.img || MG_FALLBACK;
         return '<a class="dash-card" data-media="' + (window.mediaOf ? window.mediaOf(ref) : '') + '" href="title.html?ref=' + encodeURIComponent(ref) + '" title="' + mgEsc(it.name) + '">' +
-            '<div class="dash-card-poster"><img src="' + mgEsc(img) + '" alt="' + mgEsc(it.name) + '" loading="lazy" onerror="this.src=\'' + MG_FALLBACK + '\'"></div>' +
+            '<div class="dash-card-poster">' + (ranked ? '<span class="pf-top-rank">' + (i + 1) + '</span>' : '') + '<img src="' + mgEsc(img) + '" alt="' + mgEsc(it.name) + '" loading="lazy" onerror="this.src=\'' + MG_FALLBACK + '\'"></div>' +
             '<span class="dash-card-name">' + mgEsc(it.name) + '</span>' +
         '</a>';
     }).join('') + '</div>';
@@ -841,11 +856,14 @@ function mgDragList(listEl, arr, refOf, onDone) {
 async function loadTopMedia() {
     try {
         var r = await fetch(API_BASE + '/user/profile/top', { headers: { Authorization: 'Bearer ' + authToken } });
-        if (!r.ok) return;
+        if (!r.ok) throw new Error('Top titles: ' + r.status);
         var d = await r.json();
         mgTop = d.top || mgTop;
         renderTop();
-    } catch (_) { /* the section stays empty rather than blocking the page */ }
+    } catch (_) {
+        var shelf = document.getElementById('topShowcase');
+        if (shelf) shelf.innerHTML = '<p class="pf-empty">Could not load your Top 10. Refresh to try again.</p>';
+    }
 }
 
 function renderTop() {
@@ -855,7 +873,7 @@ function renderTop() {
     var items = mgTop[mgActiveCat] || [];
     var sc = document.getElementById('topShowcase');
     if (sc) {
-        sc.innerHTML = mgShowcase(items, 'Nothing ranked in ' + MG_LABEL[mgActiveCat].toLowerCase() + ' yet. Hit Edit to add some.');
+        sc.innerHTML = mgShowcase(items, 'Nothing ranked in ' + MG_LABEL[mgActiveCat].toLowerCase() + ' yet. Hit Edit to add some.', true);
         if (typeof window.enhanceScrollers === 'function') window.enhanceScrollers(sc);
     }
     if (topEditing) renderTopEditList();
@@ -1044,7 +1062,12 @@ function renderCurrent() {
 function renderCurrentTabs() {
     var tabs = document.getElementById('currentCatTabs');
     if (!tabs) return;
-    tabs.innerHTML = MG_CURRENT_CATS.map(function (cat) {
+    // Only offer categories that hold something, unless you are editing.
+    var held = {};
+    (mgCurrentPinned.length ? mgPinnedItems() : mgPlaying()).forEach(function (g) { held[g.media_type || 'game'] = true; });
+    var cats = MG_CURRENT_CATS.filter(function (cat) { return currentEditing || cat === 'all' || cat === mgCurrentCat || held[cat]; });
+    tabs.hidden = !currentEditing && cats.length <= 2 && mgCurrentCat === 'all';
+    tabs.innerHTML = cats.map(function (cat) {
         var on = cat === mgCurrentCat;
         return '<button type="button" role="tab" class="pf-chip' + (on ? ' active' : '') + '" data-cat="' + cat + '"' +
             ' aria-selected="' + on + '">' + MG_CURRENT_LABEL[cat] + '</button>';
@@ -1147,6 +1170,7 @@ function setCurrentEditing(on) {
     if (sc) sc.hidden = on;
     document.getElementById('currentEditBtn').style.display = on ? 'none' : '';
     document.getElementById('currentDoneBtn').style.display = on ? '' : 'none';
+    renderCurrentTabs();
     if (on) { renderCurrentEditList(); }
     else {
         var p = document.getElementById('currentPicker'); if (p) p.hidden = true;

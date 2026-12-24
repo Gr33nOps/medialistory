@@ -497,6 +497,7 @@
   function fail(message) {
     var el = byId('titleState');
     el.hidden = false;
+    el.classList.remove('title-loading');
     el.innerHTML = '<h2>Title unavailable</h2><p>' + esc(message) + '</p>' +
       '<button type="button" class="btn btn-secondary" id="retryTitle">Try again</button>';
     byId('retryTitle').addEventListener('click', function () { location.reload(); });

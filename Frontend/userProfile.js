@@ -910,6 +910,8 @@ function renderTopTen(top) {
                 '<span class="pf-top-name">' + pfEsc(it.name) + '</span>') +
         '</li>';
     }).join('');
+    if (typeof window.enhanceScrollers === 'function') window.enhanceScrollers(list.closest('section') || document);
+    list.dispatchEvent(new Event('scroll'));
 }
 
 async function loadSimilarPeople() {
