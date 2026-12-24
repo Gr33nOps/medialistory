@@ -263,6 +263,15 @@
     }).join('') + '</div>');
   }
 
+  // Status is stamped onto the card: every choice in view, one press each.
+  function statusStampsHtml(kind, selected) {
+    var keys = ['completed', 'playing', 'plan_to_play', 'on_hold', 'dropped'];
+    return '<fieldset class="stamps"><legend>Status</legend><div class="stamp-row">' + keys.map(function (key) {
+      return '<label class="stamp"><input type="radio" name="gameStatus" value="' + key + '"' + (key === selected ? ' checked' : '') + '><span>' +
+        esc(typeof statusLabel === 'function' ? statusLabel(key, kind) : key) + '</span></label>';
+    }).join('') + '</div></fieldset>';
+  }
+
   function libraryPanelHtml(item, kind, owned, lists) {
     var defaults = { game: 'My Game Library', movie: 'My Movie Library', series: 'My Shows Library', anime: 'My Anime Library' };
     var options = '<option value="default">' + esc(defaults[kind] + ' (Default)') + '</option>' +
@@ -284,28 +293,21 @@
         esc(typeof statusLabel === 'function' ? statusLabel(owned.status, kind) : (owned.status || '')) + '</strong>' +
         (owned.score != null ? ', rated <strong>' + esc(String(owned.score)) + '/10</strong>' : ', not rated yet') +
         '. Change it below.</p>' : '') +
-      '<div class="atl-list-row">' +
-        '<label for="gameListSelect">Add to list</label>' +
-        '<select id="gameListSelect" class="filter-select">' + options + '</select>' +
-      '</div>' +
+      statusStampsHtml(kind, (owned && owned.status) || 'completed') +
       '<div class="atl-score-row">' +
         '<label for="gameScore">Your score</label>' +
         scoreMeterHTML('gameScore', owned && owned.score != null ? owned.score : null) +
       '</div>' +
-      '<div class="atl-controls">' +
-        '<div class="atl-field atl-field-status">' +
-          '<label for="gameStatus">Status</label>' +
-          '<select id="gameStatus" class="filter-select">' +
-            (typeof statusOptions === 'function' ? statusOptions(kind, (owned && owned.status) || 'completed') : '') +
-          '</select>' +
-        '</div>' +
-        '<button type="button" class="btn btn-primary atl-add" id="titleSaveBtn">' +
-          (owned ? 'Save changes' : 'Add to library') + '</button>' +
-      '</div>' +
       '<div class="atl-note">' +
         '<label for="gameNote">Review or note <span class="atl-optional">optional</span></label>' +
-        '<textarea id="gameNote" class="atl-note-input" rows="3" maxlength="2000" placeholder="Write a quick review or note, or leave it blank."></textarea>' +
+        '<textarea id="gameNote" class="atl-note-input" rows="3" maxlength="2000" placeholder="What did you think?"></textarea>' +
       '</div>' +
+      '<div class="atl-list-row">' +
+        '<label for="gameListSelect">Shelve it in</label>' +
+        '<select id="gameListSelect" class="filter-select">' + options + '</select>' +
+      '</div>' +
+      '<button type="button" class="btn btn-primary atl-add" id="titleSaveBtn">' +
+        (owned ? 'Save changes' : 'Add to library') + '</button>' +
       '<span id="addGameMessage" class="atl-msg" role="status" aria-live="polite"></span>' +
       '</section>';
   }
@@ -331,27 +333,28 @@
       ? '<span class="detail-rating" title="Average rating">★ ' + esc(Number(item.rating).toFixed(1)) +
         '<span class="dr-sub">/5</span></span>' : '';
 
-    /* Poster-anchored two-column hero: the artwork carries the page (it is the
-       one thing a visitor recognises at a glance), title/meta sit beside it, and
-       the facts + synopsis fill the column under the title. The poster spans both
-       right-hand rows on desktop; on a phone it tucks next to the title and the
-       details drop full-width below. Everything after the hero stays full width. */
+    /* The title is an opened case lying on the counter: spine, front cover, then
+       the back with its synopsis and facts. Your own card sits beside it, so
+       saving, scoring and stamping a status never needs a scroll on desktop. */
     byId('titleBody').innerHTML =
       // nosemgrep: javascript.browser.security.raw-html-concat.raw-html-concat -- catalog strings are escaped for text/quoted attributes; regression test covers hostile title and alt text.
       '<div class="game-detail-body">' +
-        '<div class="title-hero">' +
-          '<img src="' + esc(cover) + '" alt="' + esc(item.name) + ' cover" class="game-detail-cover title-hero-poster" loading="lazy" onerror="this.src=\'/img/no-image.svg\'">' +
-          '<div class="title-hero-head">' +
-            '<h1 class="game-detail-title">' + esc(item.name) + '</h1>' +
-            '<div class="game-detail-badges">' + released + rating + '</div>' +
-            genresHtml(item) +
+        '<div class="title-top">' +
+          '<div class="open-case">' +
+            '<div class="case-spine" aria-hidden="true">' + esc(item.name) + '</div>' +
+            '<div class="case-front"><img src="' + esc(cover) + '" alt="' + esc(item.name) + ' cover" class="game-detail-cover title-hero-poster" onerror="this.src=\'/img/no-image.svg\'"></div>' +
+            '<div class="case-back">' +
+              '<div class="title-hero-head">' +
+                '<h1 class="game-detail-title">' + esc(item.name) + '</h1>' +
+                '<div class="game-detail-badges">' + released + rating + '</div>' +
+                genresHtml(item) +
+              '</div>' +
+              descriptionHtml(item) +
+              infoGridHtml(item, kind) +
+            '</div>' +
           '</div>' +
-          '<div class="title-hero-detail">' +
-            infoGridHtml(item, kind) +
-            descriptionHtml(item) +
-          '</div>' +
+          libraryPanelHtml(item, kind, owned, state.lists) +
         '</div>' +
-        libraryPanelHtml(item, kind, owned, state.lists) +
         trailerHtml(item) +
         providersHtml(item) +
         seriesHtml(item, state.ref) +
@@ -424,7 +427,8 @@
   async function saveToLibrary() {
     if (guest()) { if (typeof promptSignIn === 'function') promptSignIn('Create a free account to build your library.'); return; }
 
-    var status = byId('gameStatus') ? byId('gameStatus').value : 'completed';
+    var stamped = document.querySelector('input[name="gameStatus"]:checked');
+    var status = stamped ? stamped.value : 'completed';
     var raw = byId('gameScore') ? String(byId('gameScore').value).trim() : '';
     var note = byId('gameNote') ? byId('gameNote').value.trim() : '';
     var listValue = byId('gameListSelect') ? byId('gameListSelect').value : 'default';

@@ -34,11 +34,12 @@
   var summary = document.createElement('div');
   summary.className = 'browse-summary';
   summary.innerHTML = '<p class="browse-result-count" role="status" aria-live="polite"></p><div class="browse-tokens" role="group" aria-label="Active filters"></div>';
-  results.before(summary);
+  (document.querySelector('.floor-bar') || results).prepend(summary);
   var count = summary.querySelector('p');
   var tokens = summary.querySelector('.browse-tokens');
   var applied = [];
   function renderTokens() {
+    syncSigns();
     tokens.replaceChildren();
     applied.forEach(function (filter) {
       var button = document.createElement('button');
@@ -59,13 +60,59 @@
     });
     trigger.textContent = applied.length ? 'Filters (' + applied.length + ')' : 'Filters';
   }
+
+  // Genres hang as signs down the side of the aisle (a strip on phones). The
+  // select stays the single source of truth, so every existing filter path
+  // keeps working; its field is only taken out of the panel.
+  var rail = byId('aisleRail'), genre = byId('genre');
+  function syncSigns() {
+    if (!rail || !genre) return;
+    var on = applied.find(function (f) { return f.id === 'genre'; });
+    rail.querySelectorAll('.aisle-sign').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.value === (on ? on.value : '')));
+    });
+  }
+  function buildSigns() {
+    if (genre.options.length < 2) return;
+    genre.closest('.browse-filter-field').hidden = true;
+    rail.replaceChildren();
+    Array.from(genre.options).forEach(function (option) {
+      var sign = document.createElement('button');
+      sign.type = 'button';
+      sign.className = 'aisle-sign';
+      sign.dataset.value = option.value;
+      sign.textContent = option.value ? option.textContent : 'All genres';
+      rail.append(sign);
+    });
+    syncSigns();
+  }
+  if (rail && genre) {
+    new MutationObserver(buildSigns).observe(genre, { childList: true });
+    buildSigns();
+    rail.addEventListener('click', function (e) {
+      var sign = e.target.closest('.aisle-sign');
+      if (!sign) return;
+      // Unapplied changes left in the panel shouldn't ride along with a genre.
+      fields.forEach(function (field) {
+        var saved = applied.find(function (f) { return f.id === field.id; });
+        field.value = saved ? saved.value : '';
+      });
+      genre.value = sign.dataset.value;
+      apply();
+    });
+  }
+
+  function apply() { byId('applyFiltersBtn').click(); }
+  var fromPanel = false;
+  panel.addEventListener('click', function () { fromPanel = true; }, true);
   byId('applyFiltersBtn').addEventListener('click', function () {
     applied = fields.filter(function (f) { return f.value; }).map(function (f) {
       return { id: f.id, value: f.value, label: labels[f.id] || 'Filter', text: f.selectedOptions[0].textContent };
     });
     renderTokens();
     panel.classList.add('hidden');
-    trigger.focus();
+    if (fromPanel) trigger.focus();
+    fromPanel = false;
   });
   byId('resetFiltersBtn').addEventListener('click', function () { applied = []; renderTokens(); });
 
@@ -89,6 +136,9 @@
     var busy = !!results.querySelector('.skeleton-card');
     results.setAttribute('aria-busy', String(busy));
     var size = results.querySelectorAll('.game-card').length;
+    // The top title faces out at double size, but only where "top" means
+    // something: the first page of a list, not a search.
+    results.classList.toggle('has-feature', size > 8 && !input.value.trim() && /^Page 1$/.test(byId('pageInfo').textContent.trim()));
     count.textContent = busy ? 'Loading titles…' : size ? size + ' titles · ' + (byId('pageInfo').textContent || 'Page 1') : '';
     var empty = results.querySelector('.empty-state');
     if (empty && !empty.querySelector('button')) {

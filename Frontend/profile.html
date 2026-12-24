@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="experience.css">
+    <link rel="stylesheet" href="shop.css">
     <!-- seo:start -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="mask-icon" href="/favicon.svg" color="#5b9df9">
@@ -24,7 +25,8 @@
         <nav class="navbar" id="appNav" data-active="profile" data-brand="MediaListory" data-page-title="My Profile" data-page-sub="Your membership card, your Top 10s, and your account settings."></nav>
         <h1 class="sr-only">My profile</h1>
 
-        <div class="profile-section">
+        <div class="shop-floor profile-floor">
+        <div class="rail profile-section">
             <div id="profileDisplay" class="profile-content"><div class="member-card"><div class="profile-intro"><h2 id="profileGreeting">Your profile</h2><p id="profileBio" class="pf-bio" hidden></p><a id="publicProfileLink" class="profile-public-link" href="friends.html">View public profile</a></div>
                 <div class="profile-avatar-section">
                     <div class="profile-avatar">
@@ -71,37 +73,10 @@
                     <button id="editProfileBtn" class="btn btn-primary">Edit Profile</button>
                     <button id="changePasswordBtn" class="btn btn-secondary">Change Password</button>
                 </div>
-
-                <details class="data-tools"><summary>Import, export &amp; backup <span>Move your library in or out</span></summary>
-                    <div class="data-tools-row">
-                        <button id="importDataBtn" class="btn btn-secondary" type="button">Import a list</button>
-                        <div class="data-export">
-                            <label class="sr-only" for="exportFormat">Export format</label>
-                            <select id="exportFormat" class="filter-select" aria-label="Export format">
-                                <option value="portable">Portable CSV · all media</option>
-                                <option value="letterboxd">Letterboxd CSV · movies</option>
-                                <option value="myanimelist">MyAnimeList XML · anime</option>
-                                <option value="medialistory">MediaListory JSON · full backup</option>
-                            </select>
-                            <button id="exportDataBtn" class="btn btn-secondary" type="button">Download export</button>
-                        </div>
-                        <button id="backupDataBtn" class="btn btn-secondary" type="button">Download full backup</button>
-                    </div>
-                    <p class="data-tools-note">Use Portable CSV for spreadsheets and other trackers, Letterboxd CSV for movies, or MyAnimeList XML for anime. The JSON backup keeps your complete collection and custom lists. Imports are previewed before anything is added.</p></details>
-
-                <details class="data-tools" id="linkedAccounts" hidden><summary>Sign-in methods <span>Connect Google or GitHub</span></summary>
-                    <p class="data-tools-note linked-accounts-status" id="linkedAccountsStatus" aria-live="polite"></p>
-                    <div class="data-tools-row" id="linkedAccountsButtons"></div>
-                    <p class="data-tools-note">You can connect one Google or GitHub account to sign in with. Connecting a different one replaces it. If you signed up with an email and password, your password keeps working either way.</p></details>
-
-                <details class="data-tools danger-zone"><summary>Account management <span>Clear data or delete your account</span></summary>
-                    <div class="data-tools-row">
-                        <button id="clearDataBtn" class="btn btn-danger" type="button">Clear all data</button>
-                        <button id="deleteAccountBtn" class="btn btn-danger" type="button">Delete account</button>
-                    </div>
-                    <p class="data-tools-note">Both are permanent. <strong>Clear all data</strong> empties your collection and custom lists but keeps your account and profile. <strong>Delete account</strong> removes everything - your collection, lists, follows, and profile - and signs you out for good. Download a backup above first if you might want this again.</p></details>
             </div>
-
+        </div>
+        <div class="floor-main">
+        <div class="profile-section" id="profileEditSection">
             <div id="clearDataModal" class="cl-modal-overlay">
                 <div class="cl-modal-box cl-modal-box-sm">
                     <button class="cl-modal-close" id="clearDataClose" aria-label="Close">×</button>
@@ -256,6 +231,40 @@
                 </div>
             </div>
         </section>
+
+        <section class="account-tools">
+            <h2 class="pf-section-title">Your account</h2>
+                <details class="data-tools"><summary>Import, export &amp; backup <span>Move your library in or out</span></summary>
+                    <div class="data-tools-row">
+                        <button id="importDataBtn" class="btn btn-secondary" type="button">Import a list</button>
+                        <div class="data-export">
+                            <label class="sr-only" for="exportFormat">Export format</label>
+                            <select id="exportFormat" class="filter-select" aria-label="Export format">
+                                <option value="portable">Portable CSV · all media</option>
+                                <option value="letterboxd">Letterboxd CSV · movies</option>
+                                <option value="myanimelist">MyAnimeList XML · anime</option>
+                                <option value="medialistory">MediaListory JSON · full backup</option>
+                            </select>
+                            <button id="exportDataBtn" class="btn btn-secondary" type="button">Download export</button>
+                        </div>
+                        <button id="backupDataBtn" class="btn btn-secondary" type="button">Download full backup</button>
+                    </div>
+                    <p class="data-tools-note">Use Portable CSV for spreadsheets and other trackers, Letterboxd CSV for movies, or MyAnimeList XML for anime. The JSON backup keeps your complete collection and custom lists. Imports are previewed before anything is added.</p></details>
+
+                <details class="data-tools" id="linkedAccounts" hidden><summary>Sign-in methods <span>Connect Google or GitHub</span></summary>
+                    <p class="data-tools-note linked-accounts-status" id="linkedAccountsStatus" aria-live="polite"></p>
+                    <div class="data-tools-row" id="linkedAccountsButtons"></div>
+                    <p class="data-tools-note">You can connect one Google or GitHub account to sign in with. Connecting a different one replaces it. If you signed up with an email and password, your password keeps working either way.</p></details>
+
+                <details class="data-tools danger-zone"><summary>Account management <span>Clear data or delete your account</span></summary>
+                    <div class="data-tools-row">
+                        <button id="clearDataBtn" class="btn btn-danger" type="button">Clear all data</button>
+                        <button id="deleteAccountBtn" class="btn btn-danger" type="button">Delete account</button>
+                    </div>
+                    <p class="data-tools-note">Both are permanent. <strong>Clear all data</strong> empties your collection and custom lists but keeps your account and profile. <strong>Delete account</strong> removes everything - your collection, lists, follows, and profile - and signs you out for good. Download a backup above first if you might want this again.</p></details>
+        </section>
+        </div>
+        </div>
 
         <div id="passwordModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
             <div class="modal-content password-modal-content">

@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="experience.css">
+    <link rel="stylesheet" href="shop.css">
     <!-- seo:start -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="mask-icon" href="/favicon.svg" color="#5b9df9">
@@ -25,22 +26,14 @@
         <nav class="navbar" id="appNav" data-active="friends" data-brand="MediaListory" data-page-title="People" data-page-sub="Follow friends to see what they're watching and playing."></nav>
         <h1 class="sr-only">People</h1>
         <!-- Search Users Section -->
-        <div class="search-container">
-            <div class="search-bar">
-                <label class="sr-only" for="userSearchInput">Search people by name</label>
-                <input type="text" id="userSearchInput" class="search-input" placeholder="Search people by name…" aria-label="Search people">
-                <button type="button" id="searchUsersBtn" class="btn btn-primary">Search</button>
-            </div>
+        <div class="search-bar mast-search" data-masthead>
+            <label class="sr-only" for="userSearchInput">Search people by name</label>
+            <input type="text" id="userSearchInput" class="search-input" placeholder="Search people by name…" aria-label="Search people">
+            <button type="button" id="searchUsersBtn" class="btn btn-primary">Search</button>
         </div>
 
-        <!-- Search Results -->
-        <div id="searchResults" class="friends-section hidden">
-            <div class="list-header">
-                <h2>Search results</h2>
-            </div>
-            <div id="userSearchResults" class="friends-list"></div>
-        </div>
-
+        <div class="shop-floor people-floor">
+        <div class="rail" id="peopleRail">
         <!-- Incoming follow requests (private accounts) -->
         <div id="requestsSection" class="friends-section" hidden>
             <div class="list-header">
@@ -50,14 +43,6 @@
             <div id="requestsList" class="friends-list"></div>
         </div>
 
-        <!-- Recent activity from people you follow -->
-        <div id="activitySection" class="friends-section" hidden>
-            <div class="list-header">
-                <h2>Recent activity</h2>
-            </div>
-            <div id="activityFeed" class="activity-feed"></div>
-        </div>
-
         <!-- Following Section -->
         <div id="followingSection" class="friends-section" hidden>
             <div class="list-header">
@@ -65,6 +50,23 @@
                 <span id="followingCount" class="friends-count">0 following</span>
             </div>
             <div id="followingList" class="friends-list"></div>
+        </div>
+        </div>
+        <div class="floor-main">
+        <!-- Search Results -->
+        <div id="searchResults" class="friends-section hidden">
+            <div class="list-header">
+                <h2>Search results</h2>
+            </div>
+            <div id="userSearchResults" class="friends-list"></div>
+        </div>
+
+        <!-- Recent activity from people you follow -->
+        <div id="activitySection" class="friends-section" hidden>
+            <div class="list-header">
+                <h2>Recent activity</h2>
+            </div>
+            <div id="activityFeed" class="activity-feed"></div>
         </div>
 
         <!-- Discover people on the platform -->
@@ -82,6 +84,8 @@
                 </div>
             </div>
             <div id="discoverList" class="friends-list"></div>
+        </div>
+        </div>
         </div>
     </div>
 

@@ -858,7 +858,7 @@
       '<a href="friends.html" class="nav-icon-btn' + (active === 'friends' ? ' active' : '') + '" id="navPeopleBtn" aria-label="Find and follow people" title="People">' + PEOPLE_SVG + '</a>';
 
     var utils =
-      '<button type="button" class="nav-icon-btn" id="navSearchBtn" aria-label="Search all media" title="Search (press /)">' + SEARCH_SVG + '</button>' +
+      '<button type="button" class="nav-icon-btn" id="navSearchBtn" aria-label="Search everything" title="Search (press /)">' + SEARCH_SVG + '<span class="nav-search-text" aria-hidden="true">Search everything</span></button>' +
       peopleBtn +
       '<button type="button" class="nav-icon-btn" id="navThemeBtn" aria-label="Toggle light or dark theme"></button>';
 
@@ -1014,6 +1014,10 @@
         (sub ? '<p class="page-header-sub">' + esc(sub) + '</p>' : '') +
       '</div>';
     el.parentNode.insertBefore(header, el.nextSibling);
+    // A page's own main control (its search, or its section tabs) stands in the
+    // header beside the title instead of on a separate toolbar row below it.
+    var tools = document.querySelector('[data-masthead]');
+    if (tools) header.appendChild(tools);
   }
 
   // ── Global search: a keyboard-driven overlay that searches all four media
@@ -1205,43 +1209,159 @@
 
   // ── Spines: titles standing on a shelf ───────────────────────────────────
   // Each title becomes a case seen side-on, coloured by category. Size comes
-  // from a hash of the name, so a title always has the same spine. Hovering or
-  // focusing one turns it to show its cover (experience.css); the cover image
-  // is only requested at that point.
+  // from a hash of the name, so a title always has the same spine. A score is a
+  // sticker at the foot of the spine.
+  //
+  // Inside a [data-tray] shelf, choosing a spine takes the case out and opens it
+  // directly below that row, with the cover, your progress and what you can do
+  // next. Everywhere else a spine is an ordinary link.
+  //
+  // Item: { ref, name, img, media, score, status, progress, episodes, note,
+  // year, actions } where actions is ready-made button markup from the page.
+  var shelfItems = {};
   function mediaOf(ref) {
     ref = String(ref || '');
     return /^igdb_/.test(ref) ? 'game' : /^tmdb_series_/.test(ref) ? 'series' : /^kitsu_/.test(ref) ? 'anime' : /^tmdb_movie_/.test(ref) ? 'movie' : '';
   }
-  function spinesHtml(items) {
-    return items.map(function (it) {
-      var name = String(it.name || 'Untitled'), h = 7;
-      for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-      var size = name.length > 26 ? 's' : name.length > 14 ? 'm' : 'l';
-      var width = (size === 'l' ? 48 : 40) + (h % 4) * 5;
-      return '<a class="spine" data-media="' + esc(it.media || mediaOf(it.ref)) + '" data-size="' + size + '" data-v="' + ((h >>> 4) % 3) + '"' +
-        ' style="--w:' + width + 'px;--h:' + (76 + ((h >>> 7) % 6) * 4) + '%"' +
-        ' href="title.html?ref=' + encodeURIComponent(it.ref) + '"' + (it.img ? ' data-cover="' + esc(it.img) + '"' : '') + '>' +
-        '<span class="spine-text"><span>' + esc(name) + '</span></span><span class="spine-cover" aria-hidden="true"></span></a>';
+  function hasScore(it) { return it.score != null && it.score !== ''; }
+  function spineHtml(it) {
+    var name = String(it.name || 'Untitled'), h = 7;
+    for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    var size = name.length > 26 ? 's' : name.length > 14 ? 'm' : 'l';
+    var width = (size === 'l' ? 48 : 40) + (h % 4) * 5;
+    shelfItems[it.ref] = it;
+    return '<a class="spine" data-media="' + esc(it.media || mediaOf(it.ref)) + '" data-size="' + size + '" data-v="' + ((h >>> 4) % 3) + '" data-ref="' + esc(it.ref) + '"' +
+      ' style="--w:' + width + 'px;--h:' + (72 + ((h >>> 7) % 6) * 4) + '%"' +
+      ' href="title.html?ref=' + encodeURIComponent(it.ref) + '">' +
+      '<span class="spine-text"><span>' + esc(name) + '</span></span>' +
+      (hasScore(it) ? '<span class="spine-score"><span class="sr-only">, scored </span>' + esc(it.score) + '</span>' : '') + '</a>';
+  }
+  function spinesHtml(items) { return items.map(spineHtml).join(''); }
+  // The same spines over as many shelves as they need. Each peg draws its own
+  // stretch of shelf, so the rows can wrap at any width.
+  function spineWallHtml(items) {
+    return '<div class="spine-wall" data-tray>' + items.map(function (it) { return '<span class="peg">' + spineHtml(it) + '</span>'; }).join('') + '</div>';
+  }
+
+  // A whole library, one stretch of shelving per status.
+  var SHELF_ORDER = ['playing', 'plan_to_play', 'completed', 'on_hold', 'dropped'];
+  function shelfGroupsHtml(items) {
+    return SHELF_ORDER.map(function (status) {
+      var here = items.filter(function (it) { return it.status === status; });
+      return here.length ? '<section class="shelf-group"><h2 class="shelf-group-title">' + esc(statusLabel(status)) +
+        ' <span class="bay-count">' + here.length + '</span></h2>' + spineWallHtml(here) + '</section>' : '';
     }).join('');
   }
-  function loadSpineCover(e) {
-    var spine = e.target && e.target.closest && e.target.closest('.spine[data-cover]');
-    if (!spine) return;
-    spine.querySelector('.spine-cover').style.backgroundImage = 'url("' + spine.dataset.cover.replace(/["\\\n]/g, encodeURIComponent) + '")';
-    spine.removeAttribute('data-cover');
+
+  var MEDIA_WORD = { movie: 'Movie', series: 'Show', anime: 'Anime', game: 'Game' };
+  function trayHtml(it) {
+    var media = it.media || mediaOf(it.ref);
+    var facts = [MEDIA_WORD[media], it.year, it.status ? statusLabel(it.status) : ''].filter(Boolean);
+    var progress = '';
+    if (it.episodes) {
+      var at = Math.min(it.progress || 0, it.episodes);
+      progress = '<div class="tray-progress"><span class="tray-bar"><span style="width:' + Math.round(at / it.episodes * 100) + '%"></span></span>Episode ' + at + ' of ' + esc(it.episodes) + '</div>';
+    }
+    return '<img class="tray-cover" src="' + esc(it.img || '/img/no-image.svg') + '" alt="" onerror="this.src=\'/img/no-image.svg\'">' +
+      '<div class="tray-body"><h3 class="tray-name">' + esc(it.name || 'Untitled') + '</h3>' +
+        '<ul class="tray-facts">' + facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') +
+          (hasScore(it) ? '<li class="tray-score">' + esc(it.score) + '/10 ' + esc(global.scoreWord(it.score)) + '</li>' : '') + '</ul>' +
+        progress + (it.note ? '<p class="tray-note">' + esc(it.note) + '</p>' : '') +
+        '<div class="tray-actions"><a class="btn tray-open" href="title.html?ref=' + encodeURIComponent(it.ref) + '">Open title</a>' + (it.actions || '') +
+          '<button type="button" class="btn tray-close">Put it back</button></div>' + (it.extra || '') +
+      '</div>';
+  }
+  var openSpine = null, tray = null;
+  function closeTray(returnFocus) {
+    var was = openSpine;
+    if (was) { was.classList.remove('is-out'); was.setAttribute('aria-expanded', 'false'); }
+    if (tray) tray.remove();
+    openSpine = tray = null;
+    if (returnFocus && was && was.isConnected) was.focus({ preventScroll: true });
+  }
+  function placeTray() {
+    if (!openSpine || !tray) return;
+    if (!openSpine.isConnected) { closeTray(); return; }
+    var wall = openSpine.closest('.spine-wall');
+    if (!wall) { var row = openSpine.closest('.spine-row'); (row.closest('.scroller') || row).after(tray); return; }
+    // Below the last case standing on the same shelf. Measured without the tray,
+    // which would otherwise push the following shelves out of line.
+    tray.remove();
+    var peg = openSpine.closest('.peg'), last = peg;
+    while (last.nextElementSibling && last.nextElementSibling.offsetTop === peg.offsetTop) last = last.nextElementSibling;
+    last.after(tray);
+  }
+  function openTray(spine) {
+    var it = spine && shelfItems[spine.dataset.ref];
+    if (!it) return false;
+    closeTray();
+    openSpine = spine;
+    tray = document.createElement('section');
+    tray.className = 'tray';
+    tray.id = 'shelfTray';
+    tray.dataset.media = it.media || mediaOf(it.ref);
+    tray.setAttribute('aria-label', it.name || 'Title');
+    tray.innerHTML = trayHtml(it);
+    spine.classList.add('is-out');
+    spine.setAttribute('aria-expanded', 'true');
+    spine.setAttribute('aria-controls', 'shelfTray');
+    placeTray();
+    var box = tray.getBoundingClientRect();
+    if (box.bottom > global.innerHeight - 80) tray.scrollIntoView({ block: 'nearest', behavior: prefersStill() ? 'auto' : 'smooth' });
+    return true;
+  }
+  function prefersStill() { return !global.matchMedia || global.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  // Runs a finger along the shelf and stops on one case.
+  function pickFrom(root) {
+    var all = Array.from(root.querySelectorAll('.spine[data-ref]'));
+    if (!all.length) return Promise.resolve(false);
+    var goal = Math.floor(Math.random() * all.length);
+    closeTray();
+    var row = all[goal].closest('.spine-row');
+    function centre(s) { if (row) row.scrollLeft = s.offsetLeft - (row.clientWidth - s.offsetWidth) / 2; }
+    root.scrollIntoView({ block: 'center', behavior: prefersStill() ? 'auto' : 'smooth' });
+    if (prefersStill() || all.length === 1) { centre(all[goal]); openTray(all[goal]); return Promise.resolve(true); }
+    var steps = Math.min(16, all.length * 2), n = steps;
+    return new Promise(function (done) {
+      (function hop() {
+        all.forEach(function (s) { s.classList.remove('is-out'); });
+        var at = (goal - n % all.length + all.length) % all.length;
+        centre(all[at]);
+        if (n === 0) { openTray(all[goal]); done(true); return; }
+        all[at].classList.add('is-out');
+        n--;
+        setTimeout(hop, 60 + Math.pow(1 - n / steps, 2) * 190);
+      })();
+    });
   }
   if (typeof document !== 'undefined') {
-    document.addEventListener('pointerover', loadSpineCover, { passive: true });
-    document.addEventListener('focusin', loadSpineCover);
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target : null;
+      if (!t) return;
+      if (t.closest('.tray-close')) { closeTray(true); return; }
+      var spine = t.closest('[data-tray] .spine');
+      // A modified click still opens the title in a new tab, like any link.
+      if (!spine || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (spine === openSpine) { e.preventDefault(); closeTray(); return; }
+      if (openTray(spine)) e.preventDefault();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && tray && (tray.contains(document.activeElement) || document.activeElement === openSpine)) closeTray(true);
+    });
+    var trayTimer = 0;
+    global.addEventListener('resize', function () { clearTimeout(trayTimer); trayTimer = setTimeout(placeTray, 120); });
   }
   global.mediaOf = mediaOf;
   global.spinesHtml = spinesHtml;
+  global.spineWallHtml = spineWallHtml;
+  global.shelfGroupsHtml = shelfGroupsHtml;
+  global.MGLShelf = { open: openTray, close: closeTray, pick: pickFrom, isOpen: function (ref) { return !!openSpine && openSpine.dataset.ref === String(ref); } };
 
   // Turn a horizontal overflow row into a clean scroller: hide the scrollbar,
   // wrap it with edge fades + prev/next arrows. Idempotent; call after render.
   function enhanceScrollers(root) {
     var scope = root || document;
-    scope.querySelectorAll('.dash-scroller, .spine-row, .detail-cast, .detail-similar, .detail-shots, .detail-series, .person-gallery, .people-strip').forEach(function (sc) {
+    scope.querySelectorAll('.dash-scroller, .face-row, .spine-row, .detail-cast, .detail-similar, .detail-shots, .detail-series, .person-gallery, .people-strip').forEach(function (sc) {
       if (sc.parentNode && sc.parentNode.classList.contains('scroller')) return;
       var wrap = document.createElement('div');
       wrap.className = 'scroller';
@@ -1426,7 +1546,7 @@
 
         // Straight after the library panel: saving is what you came to do, so a
         // long list of themes must never push it down the page.
-        var anchorEl = container.querySelector('.add-to-list');
+        var anchorEl = container.querySelector('.title-top') || container.querySelector('.add-to-list');
         if (anchorEl && anchorEl.parentNode) {
           // nosemgrep: typescript.react.security.audit.react-unsanitized-method.react-unsanitized-method -- html is built only from esc()-escaped values above
           anchorEl.insertAdjacentHTML('afterend', html);

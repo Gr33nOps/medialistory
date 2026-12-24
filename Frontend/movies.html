@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="experience.css">
+    <link rel="stylesheet" href="shop.css">
     <!-- seo:start -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="mask-icon" href="/favicon.svg" color="#5b9df9">
@@ -38,12 +39,16 @@
         <nav class="navbar" id="appNav" data-active="movies" data-brand="MediaListory" data-page-title="Movies" data-page-sub="Search films, log what you've watched, and line up what's next."></nav>
         <h1 class="sr-only">Discover and track movies</h1>
 
-        <div class="search-container">
-            <div class="search-bar">
+        <div class="search-bar mast-search" data-masthead>
                 <label class="sr-only" for="searchInput">Search movies</label>
                 <input type="text" id="searchInput" class="search-input" placeholder="Search for movies…" aria-label="Search movies">
                 <button id="searchBtn" class="btn btn-primary">Search</button>
             </div>
+
+        <div class="shop-floor">
+        <aside class="aisle-rail" id="aisleRail" aria-label="Genres"></aside>
+        <div class="floor-main">
+        <div class="floor-bar">
             <div class="search-filters">
                 <label class="sr-only" for="sortBy">Sort movies</label>
                 <select id="sortBy" class="filter-select" aria-label="Sort movies">
@@ -98,10 +103,12 @@
 
         <div id="searchResults" class="games-grid"></div>
 
-        <div class="pagination" style="margin-top:30px;">
+        <div class="pagination">
             <button id="prevPageBtn" class="btn" disabled>Previous</button>
             <span id="pageInfo" class="page-info">Page 1</span>
             <button id="nextPageBtn" class="btn">Next</button>
+        </div>
+        </div>
         </div>
 
 

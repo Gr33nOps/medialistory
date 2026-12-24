@@ -2,10 +2,10 @@
 const { test, expect } = require('@playwright/test');
 
 const PAGES = [
-  { path: '/movies.html', search: 'Search for movies...' },
-  { path: '/series.html', search: 'Search for shows...' },
-  { path: '/anime.html',  search: 'Search for anime...' },
-  { path: '/home.html',   search: 'Search for games...' },
+  { path: '/movies.html', search: 'Search for movies…' },
+  { path: '/series.html', search: 'Search for shows…' },
+  { path: '/anime.html',  search: 'Search for anime…' },
+  { path: '/home.html',   search: 'Search for games…' },
 ];
 
 for (const p of PAGES) {
@@ -21,11 +21,13 @@ for (const p of PAGES) {
 
 test('anime detail resolves for a guest', async ({ page }) => {
   await page.goto('/anime.html');
-  await page.locator('.game-card').first().waitFor({ state: 'visible', timeout: 20000 });
-  await page.locator('.game-card').first().click();
-  // a detail modal / view with the title opens
-  await expect(page.locator('.game-detail-hero-img, #gameDetails, .modal-content').first())
-    .toBeVisible({ timeout: 10000 });
+  const card = page.locator('.game-card').first();
+  await card.waitFor({ state: 'visible', timeout: 20000 });
+  const name = (await card.locator('.game-title-link').innerText()).trim();
+  await card.click();
+  // the title opens on its own page, headed by the name that was clicked
+  await expect(page).toHaveURL(/\/title\.html\?ref=/);
+  await expect(page.locator('#titleBody .game-detail-title')).toHaveText(name, { timeout: 20000 });
 });
 
 test('SEO essentials are served', async ({ request }) => {

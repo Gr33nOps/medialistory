@@ -8,6 +8,7 @@ let currentMyGamesSort    = 'recently_added';
 let currentStatusFilter   = 'all';
 let currentMediaFilter    = 'all';
 let currentSearchTerm     = '';
+let currentView           = 'shelf';
 let isEditMode            = false;
 let currentUpdateGameId   = null;
 let currentRemoveGameId   = null;
@@ -102,36 +103,19 @@ function initPageTabs() {
 }
 
 function initCollectionTab() {
-    // Keep the collection within reach on phones. The breakdown remains one
-    // tap away, and stays expanded alongside the collection on larger screens.
-    var overview = document.getElementById('collectionOverview');
-    var breakdown = overview && overview.querySelector('.overview-split');
-    if (breakdown && !document.getElementById('overviewToggle')) {
-        breakdown.id = 'overviewBreakdown';
-        var toggle = document.createElement('button');
-        toggle.id = 'overviewToggle';
-        toggle.type = 'button';
-        toggle.className = 'overview-toggle btn btn-secondary';
-        toggle.setAttribute('aria-controls', breakdown.id);
-        overview.insertBefore(toggle, breakdown);
-        var compact = matchMedia('(max-width: 600px)');
-        function setOpen(open) {
-            overview.classList.toggle('is-collapsed', !open);
-            toggle.setAttribute('aria-expanded', String(open));
-            toggle.textContent = open ? 'Hide breakdown' : 'Show breakdown';
-        }
-        setOpen(!compact.matches);
-        toggle.addEventListener('click', function () { setOpen(overview.classList.contains('is-collapsed')); });
-        compact.addEventListener('change', function () { setOpen(!compact.matches); });
-    }
-    document.querySelectorAll('.status-tab:not(.cl-status-tab)').forEach(function(tab) {
+    var statusTabs = document.querySelectorAll('#libStatus .status-tab');
+    statusTabs.forEach(function(tab) {
         tab.addEventListener('click', function() {
-            document.querySelectorAll('.status-tab:not(.cl-status-tab)').forEach(function(t) { t.classList.remove('active'); });
-            tab.classList.add('active');
+            statusTabs.forEach(function(t) { t.classList.toggle('active', t === tab); t.setAttribute('aria-pressed', String(t === tab)); });
             currentStatusFilter = tab.dataset.status;
             displayMyGames(sortMyGames(myGamesCache));
         });
     });
+    // Status belongs to titles, not to collections.
+    var statusRail = document.getElementById('libStatus');
+    function syncRail() { statusRail.hidden = document.getElementById('tabBtnLists').classList.contains('active'); }
+    document.addEventListener('librarytabchange', syncRail);
+    syncRail();
 
     // Category tabs: All / Games / Movies / Series.
     document.querySelectorAll('.media-tab').forEach(function(tab) {
@@ -145,7 +129,7 @@ function initCollectionTab() {
             currentMediaFilter = tab.dataset.media;
             // Recolor the whole page accent to the selected category.
             document.body.setAttribute('data-page', MEDIA_PAGE_KEY[currentMediaFilter] || 'list');
-            updateStatistics(filterByMedia(myGamesCache));
+            updateStatusCounts();
             displayMyGames(sortMyGames(myGamesCache));
             // The category row is shared, so keep the Custom Lists view in sync too:
             // filter lists by the chosen category, and re-filter an open list's games.
@@ -156,24 +140,29 @@ function initCollectionTab() {
         });
     });
 
-    // Grid / list view toggle (persisted per device).
-    var viewBtn = document.getElementById('viewToggleBtn');
-    var gridEl = document.getElementById('myGamesGrid');
+    // Shelf, covers or list (remembered on this device).
+    var viewButtons = document.querySelectorAll('.view-switch [data-view]');
     function applyView(mode) {
-        var isGrid = mode === 'grid';
-        if (gridEl) gridEl.classList.toggle('as-grid', isGrid);
-        if (viewBtn) { viewBtn.textContent = isGrid ? 'List' : 'Grid'; viewBtn.setAttribute('aria-pressed', isGrid ? 'true' : 'false'); }
+        currentView = mode;
+        var grid = document.getElementById('myGamesGrid');
+        grid.classList.toggle('as-grid', mode === 'grid');
+        grid.classList.toggle('as-shelf', mode === 'shelf');
+        viewButtons.forEach(function(b) { b.setAttribute('aria-pressed', String(b.dataset.view === mode)); });
+        // On the shelf, each case carries its own edit and remove buttons.
+        if (mode === 'shelf') isEditMode = false;
+        document.getElementById('editListBtn').style.display = mode === 'shelf' || isEditMode ? 'none' : 'inline-block';
+        document.getElementById('doneEditingBtn').style.display = isEditMode ? 'inline-block' : 'none';
     }
-    var savedView = 'list';
-    try { if (localStorage.getItem('libraryView') === 'grid') savedView = 'grid'; } catch (_) {}
-    applyView(savedView);
-    if (viewBtn) {
-        viewBtn.addEventListener('click', function() {
-            var next = (gridEl && gridEl.classList.contains('as-grid')) ? 'list' : 'grid';
-            applyView(next);
-            try { localStorage.setItem('libraryView', next); } catch (_) {}
+    var savedView = 'shelf';
+    try { savedView = localStorage.getItem('libraryView') || 'shelf'; } catch (_) {}
+    applyView(['shelf', 'grid', 'list'].indexOf(savedView) === -1 ? 'shelf' : savedView);
+    viewButtons.forEach(function(b) {
+        b.addEventListener('click', function() {
+            applyView(b.dataset.view);
+            try { localStorage.setItem('libraryView', b.dataset.view); } catch (_) {}
+            displayMyGames(sortMyGames(myGamesCache));
         });
-    }
+    });
 
     document.getElementById('editListBtn').addEventListener('click', function() { toggleEditMode(true); });
     document.getElementById('doneEditingBtn').addEventListener('click', function() { toggleEditMode(false); });
@@ -244,7 +233,7 @@ async function loadMyGames() {
         if (response.ok) {
             myGamesCache = data.games;
             updateMediaTabCounts();
-            updateStatistics(filterByMedia(data.games));
+            updateStatusCounts();
             displayMyGames(sortMyGames(data.games));
         } else {
             showError(document.getElementById('myGamesGrid'), 'Failed to fetch games. Please try again.');
@@ -273,58 +262,15 @@ function updateMediaTabCounts() {
     });
 }
 
-function updateStatistics(games) {
-    // The shelf overview is the whole-library "By category" summary, so it
-    // only belongs on the "All" tab. Inside a single category it was repeating
-    // a status breakdown the tabs and rows already carry, so the collection list
-    // stands on its own there instead.
-    var overview = document.getElementById('collectionOverview');
-    if (currentMediaFilter !== 'all') {
-        if (overview) overview.hidden = true;
-        return;
-    }
-    if (overview) overview.hidden = false;
-
-    var all = myGamesCache || [];
-    var segments = CAT_META.map(function(c) {
-        return { key: c.key, label: c.label,
-            count: all.filter(function(g) { return (g.media_type || 'game') === c.key; }).length };
-    });
-    var segTotal = segments.reduce(function(s, x) { return s + x.count; }, 0);
-    drawBars(segments, segTotal);
-
-    var titleEl = document.querySelector('.stats-title');
-    if (titleEl) titleEl.textContent = segTotal + (segTotal === 1 ? ' title' : ' titles') + ' on your shelf';
-}
-
-// One shelf, split by how much of it each category takes up. Picking a section
-// filters the library to it.
-function drawBars(segments, total) {
-    var el = document.getElementById('overviewBars');
-    if (!el) return;
-    total = total || segments.reduce(function(s, x) { return s + x.count; }, 0);
-    el.innerHTML = segments.map(function(s) {
-        var pctNum = total > 0 ? (s.count / total * 100) : 0;
-        var pctLabel = total > 0 ? Math.round(pctNum) : 0;
-        if (!s.count) return '';
-        return '<button type="button" class="ov-seg" data-media="' + s.key + '" style="flex-grow:' + s.count + '"' +
-            ' aria-label="' + s.label + ': ' + s.count + ', ' + pctLabel + ' percent. Show only ' + s.label + '">' +
-            '<span class="ov-seg-num">' + s.count + '</span><span class="ov-seg-label">' + s.label + '</span></button>';
-    }).join('') || '<p class="ov-empty">Nothing saved yet. Add a title and it shows up here.</p>';
-    el.querySelectorAll('.ov-seg').forEach(function(seg) {
-        seg.addEventListener('click', function() {
-            var tab = document.querySelector('.media-tab[data-media="' + seg.dataset.media + '"]');
-            if (tab) tab.click();
-        });
+// The status filter counts within the chosen category.
+function updateStatusCounts() {
+    var here = filterByMedia(myGamesCache || []);
+    document.querySelectorAll('#libStatus .status-tab').forEach(function(tab) {
+        var s = tab.dataset.status;
+        var n = s === 'all' ? here.length : here.filter(function(g) { return g.status === s; }).length;
+        tab.innerHTML = (s === 'all' ? 'Any status' : esc(STATUS_LABEL[s])) + ' <span class="mt-count">' + n + '</span>';
     });
 }
-
-var CAT_META = [
-    { key: 'movie',  label: 'Movies' },
-    { key: 'series', label: 'Shows' },
-    { key: 'anime',  label: 'Anime' },
-    { key: 'game',   label: 'Games' }
-];
 
 function filterByMedia(games) {
     if (currentMediaFilter === 'all') return games;
@@ -372,6 +318,7 @@ function displayMyGames(games) {
                 (g.genres && g.genres.some(function(genre) { return match(genre.name || genre); }));
         });
     }
+    if (window.MGLShelf) window.MGLShelf.close();
     if (filtered.length === 0) {
         if (!currentSearchTerm && currentStatusFilter === 'all') {
             var browseHref = currentMediaFilter === 'movie' ? 'movies.html'
@@ -403,7 +350,41 @@ function displayMyGames(games) {
         container.innerHTML = '<div class="coll-empty-state"><div class="coll-empty-icon">Nothing here</div><p>' + msg + '</p></div>';
         return;
     }
+    if (currentView === 'shelf' && typeof shelfGroupsHtml === 'function') {
+        container.innerHTML = shelfGroupsHtml(filtered.map(caseForShelf));
+        return;
+    }
     container.innerHTML = filtered.map(function(game) { return renderCollectionRow(game); }).join('');
+}
+
+function isEpisodic(game) { return game.media_type === 'series' || game.media_type === 'anime'; }
+
+// What the shelf needs to know about a title, and the buttons its case offers
+// once it has been taken out.
+function caseForShelf(game) {
+    var ref = game.media_ref || game.game_id;
+    var id = esc(game.game_id);
+    var more = isEpisodic(game) && game.episode_count && (game.progress || 0) < game.episode_count;
+    return {
+        ref: ref, name: game.name, img: game.background_image, media: game.media_type || 'game',
+        score: game.score, status: game.status, note: game.notes, progress: game.progress,
+        episodes: isEpisodic(game) ? game.episode_count : 0,
+        actions: (more ? '<button type="button" class="btn coll-ep-plus" data-game-id="' + id + '">Watched one more</button>' : '') +
+            (isEpisodic(game) ? '<button type="button" class="btn coll-seasons-btn" data-ref="' + esc(ref) + '" aria-expanded="false" aria-controls="seasons-' + esc(ref) + '">Seasons</button>' : '') +
+            '<button type="button" class="btn update-btn" data-game-id="' + id + '">Edit</button>' +
+            '<button type="button" class="btn delete-btn" data-game-id="' + id + '" data-game-name="' + esc(game.name) + '">Remove</button>',
+        extra: isEpisodic(game) ? '<div class="coll-seasons" id="seasons-' + esc(ref) + '" hidden></div>' : ''
+    };
+}
+
+// Redrawing the shelves puts every case back, so take this one out again.
+function reopenCase(game) {
+    if (currentView !== 'shelf' || !window.MGLShelf) return;
+    var ref = String(game.media_ref || game.game_id);
+    var spine = Array.from(document.querySelectorAll('#myGamesGrid .spine')).find(function(s) { return s.dataset.ref === ref; });
+    if (!spine || !window.MGLShelf.open(spine)) return;
+    var next = document.querySelector('#shelfTray .coll-ep-plus') || document.querySelector('#shelfTray .tray-close');
+    if (next) next.focus({ preventScroll: true });
 }
 
 function renderCollectionRow(game) {
@@ -540,8 +521,9 @@ async function incrementEpisode(gameId) {
             game.progress = next;
             game.status = status;
             updateMediaTabCounts();
-            updateStatistics(filterByMedia(myGamesCache));
+            updateStatusCounts();
             displayMyGames(sortMyGames(myGamesCache));
+            reopenCase(game);
             if (typeof toast === 'function') {
                 toast(next >= game.episode_count ? '“' + game.name + '” completed!' : 'Marked episode ' + next + ' of “' + game.name + '”', 'success');
             }
@@ -1173,6 +1155,8 @@ async function saveSeason(ref, number, row, panel) {
 
         // Keep the row's badge honest without reloading the whole library.
         if (d.overall != null) {
+            var onCase = document.querySelector('#shelfTray .tray-score');
+            if (onCase && panel.closest('.tray')) onCase.textContent = d.overall + '/10 ' + scoreWord(d.overall);
             var item = panel.closest('.coll-item');
             var badge = item && item.querySelector('.coll-score-badge');
             if (badge) badge.textContent = d.overall;

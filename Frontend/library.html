@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="experience.css">
+    <link rel="stylesheet" href="shop.css">
     <style>
         /* Category tabs, pills, and accents come from styles.css (unified). */
         .coll-item-progress { font-size: 0.72rem; color: var(--text-muted); margin-left: 8px; }
@@ -28,31 +29,35 @@
         <nav class="navbar" id="appNav" data-active="list" data-brand="MediaListory" data-page-title="My Library" data-page-sub="Everything you've saved, with your scores, notes, and progress."></nav>
         <h1 class="sr-only">My library</h1>
 
-        <div class="page-tabs" role="tablist" aria-label="Library sections">
+        <div class="page-tabs" data-masthead role="tablist" aria-label="Library sections">
             <button type="button" class="page-tab active" role="tab" id="tabBtnCollection" data-tab="collection" aria-controls="tab-collection" aria-selected="true">My Library</button>
             <button type="button" class="page-tab" role="tab" id="tabBtnLists" data-tab="lists" aria-controls="tab-lists" aria-selected="false" tabindex="-1">My Collections</button>
         </div>
 
-        <div class="media-tabs" role="tablist" aria-label="Filter by category">
-            <button class="media-tab active" data-media="all" role="tab" aria-selected="true">All</button>
-            <button class="media-tab" data-media="movie" role="tab" aria-selected="false">Movies</button>
-            <button class="media-tab" data-media="series" role="tab" aria-selected="false">Shows</button>
-            <button class="media-tab" data-media="anime" role="tab" aria-selected="false">Anime</button>
-            <button class="media-tab" data-media="game" role="tab" aria-selected="false">Games</button>
-        </div>
+        <div class="shop-floor library-floor">
+            <aside class="rail" aria-label="Filter your library">
+                <div class="media-tabs" role="tablist" aria-label="Filter by category">
+                    <button class="media-tab active" data-media="all" role="tab" aria-selected="true">All</button>
+                    <button class="media-tab" data-media="movie" role="tab" aria-selected="false">Movies</button>
+                    <button class="media-tab" data-media="series" role="tab" aria-selected="false">Shows</button>
+                    <button class="media-tab" data-media="anime" role="tab" aria-selected="false">Anime</button>
+                    <button class="media-tab" data-media="game" role="tab" aria-selected="false">Games</button>
+                </div>
+                <div class="status-tabs" id="libStatus" role="group" aria-label="Filter by status">
+                    <button type="button" class="status-tab active" data-status="all" aria-pressed="true">All</button>
+                    <button type="button" class="status-tab" data-status="playing" aria-pressed="false">In progress</button>
+                    <button type="button" class="status-tab" data-status="plan_to_play" aria-pressed="false">Planned</button>
+                    <button type="button" class="status-tab" data-status="completed" aria-pressed="false">Completed</button>
+                    <button type="button" class="status-tab" data-status="on_hold" aria-pressed="false">On hold</button>
+                    <button type="button" class="status-tab" data-status="dropped" aria-pressed="false">Dropped</button>
+                </div>
+            </aside>
+            <div class="floor-main">
 
         <div class="tab-panel active" id="tab-collection" role="tabpanel" aria-labelledby="tabBtnCollection">
 
-            <div class="stats-dashboard" id="collectionOverview">
-                <h2 class="stats-title" id="overviewTitle">By category</h2>
-                <div class="overview-split">
-                    <div class="overview-bars" id="overviewBars"></div>
-                </div>
-            </div>
-
             <div class="my-games-section">
                 <div class="list-header">
-                    <div><h2>Saved titles</h2></div>
                     <div class="list-header-actions">
                         <label class="sr-only" for="myGamesSearch">Search your library</label>
                         <input type="text" id="myGamesSearch" class="search-input" placeholder="Search your library…" aria-label="Search your library">
@@ -65,19 +70,14 @@
                             <option value="rating_high">Rating (High to Low)</option>
                             <option value="rating_low">Rating (Low to High)</option>
                         </select>
-                        <button id="viewToggleBtn" class="btn btn-secondary view-toggle-btn" type="button" title="Switch between grid and list view" aria-pressed="false">Grid</button>
+                        <div class="view-switch" role="group" aria-label="View">
+                            <button type="button" data-view="shelf" aria-pressed="true">Shelf</button>
+                            <button type="button" data-view="grid" aria-pressed="false">Covers</button>
+                            <button type="button" data-view="list" aria-pressed="false">List</button>
+                        </div>
                         <button id="editListBtn" class="btn btn-secondary">Edit</button>
                         <button id="doneEditingBtn" class="btn btn-success" style="display:none;">Done</button>
                     </div>
-                </div>
-
-                <div class="status-tabs">
-                    <button class="status-tab active" data-status="all">All</button>
-                    <button class="status-tab" data-status="playing">In progress</button>
-                    <button class="status-tab" data-status="completed">Completed</button>
-                    <button class="status-tab" data-status="plan_to_play">Planned</button>
-                    <button class="status-tab" data-status="on_hold">On hold</button>
-                    <button class="status-tab" data-status="dropped">Dropped</button>
                 </div>
 
                 <div id="myGamesGrid" class="my-games-list"></div>
@@ -142,6 +142,9 @@
                 <div id="clAccordion" class="my-games-list"></div>
             </div>
 
+        </div>
+
+            </div>
         </div>
 
     </div>
