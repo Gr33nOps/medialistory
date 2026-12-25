@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/frontend-no%20build%20step-informational?style=flat-square" alt="Frontend has no build step">
 </p>
 
-![MediaListory: movies, shows, anime, and games in one library](docs/assets/social-preview.png)
+![MediaListory: movies, shows, anime, and games on one shelf](docs/assets/social-preview.png)
 
 MediaListory started as a game tracker and grew into one place for everything I watch and play. Movies, shows, anime, and games share a library, a rating scale, lists, and a profile, while each category keeps the browse filters and detail pages its data source supports.
 
@@ -25,7 +25,7 @@ You can browse without an account. Sign in when you want to save something.
 
 ## The four categories
 
-| ![The Movies page: a grid of film posters with a blue accent](docs/screenshots/browse.png) | ![The Shows page: the same layout with a green accent](docs/screenshots/shows.png) |
+| ![The Movies page: film covers on shelves with a blue accent](docs/screenshots/browse.png) | ![The Shows page: the same layout with a green accent](docs/screenshots/shows.png) |
 |:--:|:--:|
 | **Movies** (TMDB) | **Shows** (TMDB) |
 | ![The Anime page: the same layout with a pink accent](docs/screenshots/anime.png) | ![The Games page: the same layout with an amber accent](docs/screenshots/games.png) |
@@ -35,7 +35,7 @@ Every category shares one layout and one library. Each has its own accent color 
 
 A title page puts the poster beside the genres, credits, and synopsis, with the trailer, where to watch, and related titles below.
 
-![A title page for Red Dead Redemption 2: cover, genres, developer, platforms, synopsis, the add-to-library panel, and the current best price](docs/screenshots/detail.png)
+![A title page for Red Dead Redemption 2: cover, genres, synopsis, developer, platforms, and the panel for saving it to your library](docs/screenshots/detail.png)
 
 ## What it does
 
