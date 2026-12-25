@@ -31,7 +31,7 @@ test('anime detail resolves for a guest', async ({ page }) => {
 });
 
 test('SEO essentials are served', async ({ request }) => {
-  for (const path of ['/robots.txt', '/sitemap.xml', '/favicon.svg', '/img/og-card.jpg']) {
+  for (const path of ['/robots.txt', '/sitemap.xml', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/site.webmanifest', '/img/icon-192.png', '/img/icon-512.png', '/img/icon-maskable-512.png', '/img/mask-icon.svg', '/img/og-card.jpg']) {
     const res = await request.get(path);
     expect(res.status(), path).toBe(200);
   }

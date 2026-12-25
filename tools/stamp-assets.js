@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Vercel build step: add a content hash to every local script and stylesheet
- * link in the HTML pages, e.g. `common.js` → `common.js?v=3f9a1c2b`.
+ * Vercel build step: add a content hash to every local script, stylesheet
+ * and icon link in the HTML pages, e.g. `common.js` → `common.js?v=3f9a1c2b`.
  *
  * vercel.json lets browsers keep any `?v=`-stamped JS/CSS for a year, so moving
  * between pages no longer downloads and re-parses ~400 KB of the same files.
@@ -36,8 +36,8 @@ function hashOf(file) {
   return hashes.get(file);
 }
 
-// Only bare relative or root-relative .js/.css paths without a query string.
-const ATTR = /\b(src|href)="(\/?)([A-Za-z0-9_\-./]+\.(?:js|css))"/g;
+// Only bare relative or root-relative paths without a query string.
+const ATTR = /\b(src|href)="(\/?)([A-Za-z0-9_\-./]+\.(?:js|css|svg|png|ico|webmanifest))"/g;
 
 let pages = 0;
 let stamped = 0;
